@@ -34,7 +34,25 @@
     <a class="skip-link" href="#main">Skip to content</a>
     <main id="main" tabindex="-1">
       <p class="wordmark">JARVIS</p>
-      <img class="robot" src="/assets/robot.svg" width="234" height="282" alt="">
+      <div class="scene" aria-hidden="true">
+        <div class="orbit"></div>
+        <svg class="stars" viewBox="0 0 500 328" fill="currentColor">
+          <defs><path id="star" d="M0-10Q1-1 9 0Q1 1 0 10Q-1 1-9 0Q-1-1 0-10"/></defs>
+          <use href="#star" x="112" y="68"/>
+          <use href="#star" transform="translate(409 245) scale(.85)"/>
+          <use href="#star" transform="translate(78 114) scale(.42)"/>
+          <use href="#star" transform="translate(449 189) scale(.48)"/>
+          <circle cx="162" cy="32" r="2.4"/><circle cx="375" cy="46" r="2"/>
+          <circle cx="62" cy="168" r="2.3"/><circle cx="139" cy="284" r="2.5"/>
+          <circle cx="369" cy="276" r="1.7"/><circle cx="465" cy="160" r="1.9"/>
+        </svg>
+        <picture class="mascot">
+          <source media="(prefers-reduced-motion: no-preference)" type="image/avif" srcset="/assets/jarvis.avif">
+          <img src="/assets/jarvis.webp" width="320" height="320" fetchpriority="high" alt="">
+        </picture>
+        <img class="sound" src="/assets/sound.webp" width="208" height="208" alt="">
+        <img class="hint" src="/assets/hint.webp" width="208" height="208" alt="">
+      </div>
       <h1>Your voice-only <span>AI agent.</span></h1>
       <p class="description">Jarvis is an open-source, voice-only AI agent. It follows both sides of a live conversation and offers proactive hints in an on-screen overlay. Ask for help out loud or simply keep talking.</p>
       <a class="download" href="https://github.com/JINGBANZ/jarvis/releases/latest/download/Jarvis.dmg">
