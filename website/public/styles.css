@@ -9,6 +9,8 @@
   --background-edge: #ebe6fb;
   --button-text: #fff;
   --button-fill: #1c1535;
+  --aura: #ac8bff66;
+  --teal: #00bba1;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   color: var(--text);
   background: var(--background-edge);
@@ -25,7 +27,9 @@
     --background-center: #2a1b52;
     --background-edge: #0e0a1f;
     --button-text: #0e0a1f;
-    --button-fill: #36e2c5;
+    --teal: #36e2c5;
+    --button-fill: var(--teal);
+    --aura: #8853ff80;
   }
 }
 
@@ -47,8 +51,7 @@ a:focus-visible { outline: 3px solid var(--purple); outline-offset: 6px; border-
 .skip-link { position: absolute; top: 12px; left: 12px; padding: 10px 16px; background: var(--background-edge); transform: translateY(-160%); }
 .skip-link:focus { transform: none; }
 main { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; width: min(560px, 100%); margin-inline: auto; padding-block: 28px 36px; text-align: center; }
-.wordmark { margin-bottom: 24px; font-size: 13px; font-weight: 800; letter-spacing: 5px; }
-.robot { display: block; width: 110px; height: auto; margin-bottom: 24px; }
+.wordmark { margin-bottom: 12px; font-size: 13px; font-weight: 800; letter-spacing: 5px; }
 h1 { font-size: clamp(36px, 5.2vw, 56px); line-height: 1.1; letter-spacing: -2px; font-weight: 700; }
 h1 span { display: block; color: var(--purple); }
 .description { max-width: 430px; margin-top: 20px; color: var(--muted); font-size: 16px; line-height: 1.8; }
@@ -65,12 +68,92 @@ footer nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 24px;
 footer nav a { padding-block: 10px; }
 footer p { margin-top: 4px; color: var(--muted); font-size: 11px; }
 
+.scene {
+  width: min(100%, clamp(324px, 61svh, 490px));
+  aspect-ratio: 500 / 328;
+  position: relative;
+  margin-bottom: 20px;
+  color: var(--purple);
+  background: radial-gradient(closest-side, var(--aura), transparent);
+}
+.scene > *, .scene::before, .orbit::after { position: absolute; }
+.scene img { display: block; height: auto; }
+.scene::before {
+  content: "";
+  inset: 92% 28% 0;
+  background: radial-gradient(closest-side, #3714704d, transparent);
+  filter: blur(3px);
+}
+.stars { inset: 0; width: 100%; opacity: .75; }
+.orbit {
+  inset: 30% 6% 26%;
+  border: 1px solid color-mix(in srgb, currentColor 35%, transparent);
+  border-radius: 50%;
+  transform: rotate(-17deg);
+}
+.orbit::after {
+  content: "";
+  width: 2%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: white;
+  box-shadow: 0 0 4px 2px var(--teal), 0 0 14px 5px var(--teal);
+  offset-path: ellipse(50% 50% at 50% 50%);
+  offset-distance: 36%;
+}
+.mascot { width: 57%; left: 21.5%; top: 1.5%; }
+.mascot img { width: 100%; }
+.sound, .hint { width: 17%; filter: drop-shadow(0 7px 6px #30147030); }
+.sound { left: 5%; top: 54%; }
+.hint { right: 5%; top: 16%; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .mascot { animation: hover 3s ease-in-out infinite; }
+  .scene::before { animation: shadow 3s ease-in-out infinite; }
+  .sound { animation: listen 6s ease-in-out infinite; }
+  .hint { animation: reply 6s ease-in-out infinite; }
+  .orbit::after { animation: signal 6s linear infinite; }
+  .stars { animation: sparkle 3s ease-in-out infinite; }
+}
+@keyframes hover {
+  36% { transform: translateY(-2.2%) rotate(1.4deg); }
+  83% { transform: translateY(.35%) rotate(-.4deg); }
+}
+@keyframes shadow {
+  38% { transform: scale(.75); opacity: .52; }
+  84% { transform: scale(1.04); }
+}
+@keyframes listen {
+  12% { transform: translateY(-10%) scale(1.1) rotate(-7deg); }
+  28% { transform: translateY(1%) rotate(1deg); }
+  66% { transform: translateY(-5%) rotate(-4deg); }
+}
+@keyframes reply {
+  25% { transform: translateY(7%) rotate(5deg); }
+  45% { transform: translateY(0); }
+  63% { transform: translateY(-10%) scale(1.12) rotate(8deg); }
+  80% { transform: translateY(2%); }
+}
+@keyframes signal { to { offset-distance: 136%; } }
+@keyframes sparkle { 50% { opacity: .34; } }
+
 @media (max-width: 480px) {
   body { padding: 20px; }
   main { padding-block: 16px 28px; }
-  .wordmark, .robot { margin-bottom: 20px; }
-  .robot { width: 96px; }
+  .wordmark { margin-bottom: 10px; }
   .description { font-size: 15px; }
+}
+
+@media (max-height: 760px) {
+  main { padding-top: 6px; }
+  .scene { width: min(100%, 56svh); margin-bottom: 10px; }
+  .description { margin-top: 14px; line-height: 1.6; text-wrap: pretty; }
+  .download { margin-top: 18px; }
+}
+@media (max-height: 640px) {
+  body { padding: 14px; }
+  .scene { width: min(100%, 45svh); }
+  h1 { font-size: 34px; }
 }
 
 @media (prefers-contrast: more) {
