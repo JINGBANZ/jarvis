@@ -23,10 +23,18 @@ navigation, and the download and footer links before shipping. Missing URLs must
 | --- | --- |
 | `public/index.html` | Copy, links, and search/social metadata |
 | `public/styles.css` | Layout and the light/dark CSS color variables |
-| `public/assets/robot.svg` | The static Settings robot illustration and favicon |
+| `public/assets/robot.svg` | The Settings robot favicon |
+| `public/assets/jarvis.avif` and `jarvis.webp` | Six-second robot loop and its still first frame |
+| `public/assets/sound.webp` and `hint.webp` | Voice and on-screen hint icons |
 | `public/_headers` | Response headers |
 | `public/robots.txt` and `public/sitemap.xml` | Crawler access and discovery of the canonical landing page |
 | `wrangler.jsonc` | Cloudflare Worker name, asset directory, and routing |
+
+The hero uses a transparent Blender render at 24 frames per second. The browser selects
+the animated AVIF when motion is allowed and supported. The still WebP covers reduced
+motion and browsers without AVIF support. CSS moves the icons, shadow, stars, and orbit.
+Check a cold load with network throttling after replacing the images. The first frame
+should appear while the loop downloads, and the download link should stay in place.
 
 The colors come from [`SettingsTheme.swift`](../Sources/JarvisApp/Settings/SettingsTheme.swift),
 the 12px button radius from [`SettingsStyle.swift`](../Sources/JarvisApp/Settings/SettingsStyle.swift),
