@@ -161,12 +161,12 @@ inspection/permission errors. It never signals a process merely because its name
 | Detached registered app and its helper descendants | Exact exit required before the next app phase | Exact exit required. |
 
 Helper scope derives from its owning parent. Production OS adapters depend only on the immutable,
-one-method [`ProcessLaunching`](../Sources/JarvisProcess/ProcessLaunching.swift) interface. Its native
+one-method [`ProcessLaunching`](../server/Sources/JarvisProcess/ProcessLaunching.swift) interface. Its native
 default runs a normal process and ignores test ownership context. Provider, capture, evaluation,
 and reference logic neither depend on the test runner nor parse its environment.
 
 Development executable composition and test hosts explicitly inject
-[`TrackedProcessLauncher`](../Tests/Support/ProcessOwnership/TrackedProcessLauncher.swift). It obtains a
+[`TrackedProcessLauncher`](../server/Tests/Support/ProcessOwnership/TrackedProcessLauncher.swift). It obtains a
 durable pending receipt **before** the native spawn, adds ownership context to sanitized child
 environments internally, then registers the observed child.
 Immediate spawn bookkeeping (timing, stdin, cancellation PID and watchdog setup) runs before the

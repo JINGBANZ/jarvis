@@ -4,23 +4,27 @@ Jarvis requests capture exclusion for its Overlay Box and explicitly opened Sett
 is a best-effort macOS window hint. It is not a guarantee that a recorder, meeting app, or proctoring
 agent cannot see Jarvis. Capture behavior must be measured on the actual OS and capture path.
 
+This page is about macOS. On Linux, X11 has no way to keep one window out of a recording, so whoever
+shares a whole screen also shares the overlay. Sharing a single window leaves it out, and the
+screenshots Jarvis takes never include it.
+
 ## Mechanism and ownership
 
-[`NSWindow.excludeFromScreenCapture()`](../Sources/JarvisOverlay/NSWindow+CaptureExclusion.swift)
+[`NSWindow.excludeFromScreenCapture()`](../frontend/macos/Sources/JarvisOverlay/NSWindow+CaptureExclusion.swift)
 sets `sharingType = .none` and weakly registers the window for reassertion. The registry does not
 retain closed windows. It covers:
 
-- The [`OverlayBoxPanel`](../Sources/JarvisOverlay/OverlayBoxPanel.swift), including its history,
+- The [`OverlayBoxPanel`](../frontend/macos/Sources/JarvisOverlay/OverlayBoxPanel.swift), including its history,
   streamed replies, details, and appearance preview. The box reasserts exclusion when it becomes
   visible and when visible content renders.
-- [`SettingsWindow`](../Sources/JarvisApp/Settings/SettingsWindow.swift), which contains Activity,
+- [`SettingsWindow`](../frontend/macos/Sources/JarvisApp/Settings/SettingsWindow.swift), which contains Activity,
   credentials, provider state, and configuration. Opening and closing Settings reasserts the
   registered windows after its activation-policy change, including an idle overlay with no new text.
 - Activity's export-session picker, alerts, and file panels, and the Tools source picker. The code
   requests exclusion on the `NSOpenPanel` as well; remote system-owned file-picker content still
   requires separate capture validation.
 - The expected-language popover. Its
-  [`CaptureExcludedView`](../Sources/JarvisOverlay/CaptureExcludedView.swift) registers the hosting
+  [`CaptureExcludedView`](../frontend/macos/Sources/JarvisOverlay/CaptureExcludedView.swift) registers the hosting
   window when AppKit attaches the content view.
 
 Settings and Activity use inline text and accessibility help instead of native hover tooltips.
@@ -68,9 +72,9 @@ The checks establish different facts; a passing flag test is not a passing captu
 3. **Signed-app continuous stream check.**
    [`run-capture-privacy-tests.sh`](../scripts/run-capture-privacy-tests.sh) builds and launches the
    signed debug app using `open`. The debug-only
-   [`CapturePrivacyAppDelegate`](../Sources/JarvisApp/Testing/CapturePrivacyAppDelegate.swift) drives
+   [`CapturePrivacyAppDelegate`](../frontend/macos/Sources/JarvisApp/Testing/CapturePrivacyAppDelegate.swift) drives
    the real Overlay Box and Settings/Activity while
-   [`CapturePrivacyStream`](../Sources/JarvisApp/Testing/CapturePrivacyStream.swift) records a display
+   [`CapturePrivacyStream`](../frontend/macos/Sources/JarvisApp/Testing/CapturePrivacyStream.swift) records a display
    through `SCStream`, without excluding any app or window in the recorder's filter.
 
    ```sh

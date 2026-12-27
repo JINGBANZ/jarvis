@@ -45,7 +45,36 @@ flowchart TD
 - **Support as you think:** work through behavioral, system-design, and coding questions with
   a little guidance along the way.
 
-## Developer quick start
+## Two apps, one server
+
+Jarvis works on macOS and Linux. Each system has its own app, and both run on the same server code.
+
+```mermaid
+flowchart TD
+    mac["macOS app<br/>frontend/macos, Swift"]
+    linux["Linux app<br/>frontend/linux, Python"]
+    windows["Windows app<br/>nobody has started it yet"]
+    server["Server<br/>server/, Swift"]
+    ai["AI services<br/>OpenAI, Gemini and others"]
+    mac -->|"built in"| server
+    linux -->|"HTTP on your computer"| server
+    windows -.->|"open for a PR"| server
+    server --> ai
+```
+
+The app records the sound, takes screenshots and shows the hints. The server follows the
+conversation, asks the AI, and keeps your settings and past sessions.
+
+- **The Linux app is a developer build for now.** You build it yourself, and it doesn't update
+  itself. If you share your whole screen, other people can see the hints, so share one window.
+- **Do you want Jarvis on Windows?** Send a pull request.
+  [Adding an app for another system](./CONTRIBUTING.md#adding-an-app-for-another-system) says where
+  to start.
+- **This can still change.** The split into apps and a server is new.
+
+## Setup
+
+### macOS
 
 Use an Apple silicon or Intel Mac with macOS 15+, Swift 6, Python 3, and the macOS
 [Command Line Tools](./wiki/build-and-run.md#toolchain), with a logged-in macOS GUI session.
@@ -57,6 +86,20 @@ cd jarvis
 ```
 
 See [Build and run](./wiki/build-and-run.md) for signing, permissions, and troubleshooting.
+
+### Linux
+
+Tested on Debian 13 with Xfce. You need an X11 session, not Wayland.
+
+```bash
+git clone https://github.com/JINGBANZ/jarvis.git
+cd jarvis
+install -m 600 .env.example .env   # then put your OpenAI key in .env
+./frontend/linux/build.sh --run
+```
+
+If a package is missing, the script prints the command that installs it. You can also skip `.env`
+and save the key in the app. The [Linux README](./frontend/linux/README.md) lists the shortcuts.
 
 ## Community
 

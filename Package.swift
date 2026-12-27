@@ -21,33 +21,40 @@ let package = Package(
     targets: [
         // `.copy`, not `.process`: SkillCatalog enumerates the `<name>/SKILL.md` folders.
         .target(
-            name: "JarvisCore", resources: [.copy("Resources/Skills")]),
+            name: "JarvisCore", path: "server/Sources/JarvisCore", resources: [.copy("Resources/Skills")]),
         // The ordinary spawn seam is shared by production OS adapters and executable composition.
-        .target(name: "JarvisProcess"),
-        .target(name: "JarvisTestProcesses", dependencies: ["JarvisProcess"], path: "Tests/Support/ProcessOwnership"),
+        .target(name: "JarvisProcess", path: "server/Sources/JarvisProcess"),
+        .target(name: "JarvisTestProcesses", dependencies: ["JarvisProcess"], path: "server/Tests/Support/ProcessOwnership"),
         .target(name: "JarvisTestDisplay", path: "Tests/Support/TestDisplay"),
         .target(name: "JarvisTestHost", path: "Tests/Support/TestHost"),
         .target(name: "JarvisScenarioHarness", dependencies: ["JarvisCore", "JarvisBrainProviders", "JarvisProcess"], path: "Tests/Support/ScenarioHarness", resources: [.copy("Resources/test-providers.json")], swiftSettings: liveE2ESettings),
-        .target(name: "JarvisBrainProviders", dependencies: ["JarvisCore", "JarvisProcess"]),
-        .target(name: "JarvisEvaluation", dependencies: ["JarvisCore", "JarvisBrainProviders", "JarvisProcess"]),
-        .target(name: "JarvisOverlay", dependencies: ["JarvisCore"]),
-        .target(name: "JarvisScreenCapture", dependencies: ["JarvisCore", "JarvisProcess"]),
+        .target(name: "JarvisBrainProviders", dependencies: ["JarvisCore", "JarvisProcess"], path: "server/Sources/JarvisBrainProviders"),
+        .target(name: "JarvisEvaluation", dependencies: ["JarvisCore", "JarvisBrainProviders", "JarvisProcess"], path: "server/Sources/JarvisEvaluation"),
+        .target(name: "JarvisOverlay", dependencies: ["JarvisCore"], path: "frontend/macos/Sources/JarvisOverlay"),
+        .target(name: "JarvisScreenCapture", dependencies: ["JarvisCore", "JarvisProcess"], path: "frontend/macos/Sources/JarvisScreenCapture"),
+        .target(
+            name: "JarvisSession",
+            dependencies: ["JarvisCore", "JarvisBrainProviders", "JarvisProcess", "CJarvisAEC"],
+            path: "server/Sources/JarvisSession",
+            // Prebuilt by scripts/build-vad.sh. `.process` would flatten the .mlmodelc directory.
+            resources: [.copy("Resources/SileroVAD.mlmodelc")],
+            swiftSettings: jarvisAppSwiftSettings
+        ),
         .binaryTarget(
             name: "CJarvisAEC",
             url: "https://github.com/JINGBANZ/jarvis/releases/download/aec-v2.1.0/CJarvisAEC.xcframework.zip",
             checksum: "9ec3fde5773ac8e7204a62b3bf2d4fa1d5c41b496f37361ab07b0c8a0120e83c"
         ),
-        .testTarget(name: "JarvisAECTests", dependencies: ["CJarvisAEC"]),
+        .testTarget(name: "JarvisAECTests", dependencies: ["CJarvisAEC"], path: "frontend/macos/Tests/JarvisAECTests"),
         .executableTarget(
             name: "JarvisApp",
             dependencies: [
-                "JarvisCore", "JarvisBrainProviders", "JarvisEvaluation", "JarvisOverlay",
-                "JarvisScreenCapture", "JarvisProcess", "JarvisTestProcesses", "JarvisScenarioHarness", "CJarvisAEC",
+                "JarvisCore", "JarvisBrainProviders", "JarvisSession", "JarvisEvaluation", "JarvisOverlay",
+                "JarvisScreenCapture", "JarvisProcess", "JarvisTestProcesses", "JarvisScenarioHarness",
                 "JarvisTestDisplay",
                 .product(name: "Sparkle", package: "Sparkle"),
             ],
-            // Prebuilt by scripts/build-vad.sh. `.process` would flatten the .mlmodelc directory.
-            resources: [.copy("Resources/SileroVAD.mlmodelc")],
+            path: "frontend/macos/Sources/JarvisApp",
             swiftSettings: jarvisAppSwiftSettings,
             // The packaging scripts embed Sparkle.framework in Contents/Frameworks.
             linkerSettings: [
@@ -57,33 +64,40 @@ let package = Package(
         .executableTarget(
             name: "JarvisReferenceHelper",
             dependencies: ["JarvisCore", "JarvisProcess", "JarvisTestProcesses", .product(name: "ZIPFoundation", package: "ZIPFoundation")],
+            path: "server/Sources/JarvisReferenceHelper",
             swiftSettings: liveE2ESettings,
             linkerSettings: [.linkedLibrary("sqlite3")]
         ),
         .executableTarget(
             name: "EvalPrep",
-            dependencies: ["JarvisEvaluation", "JarvisCore", "JarvisBrainProviders", "JarvisProcess", "JarvisTestProcesses"]
+            dependencies: ["JarvisEvaluation", "JarvisCore", "JarvisBrainProviders", "JarvisProcess", "JarvisTestProcesses"],
+            path: "server/Sources/EvalPrep"
         ),
         .testTarget(
             name: "JarvisCoreTests",
             // The coaching parity harness composes the kernel with the real BrainAccessor.
-            dependencies: ["JarvisCore", "JarvisBrainProviders"]
+            dependencies: ["JarvisCore", "JarvisBrainProviders"],
+            path: "server/Tests/JarvisCoreTests"
         ),
         .testTarget(
             name: "JarvisBrainProvidersTests",
-            dependencies: ["JarvisBrainProviders", "JarvisCore", "JarvisProcess", "JarvisTestProcesses"]
+            dependencies: ["JarvisBrainProviders", "JarvisCore", "JarvisProcess", "JarvisTestProcesses"],
+            path: "server/Tests/JarvisBrainProvidersTests"
         ),
         .testTarget(
             name: "JarvisEvaluationTests",
-            dependencies: ["JarvisEvaluation", "JarvisCore", "JarvisBrainProviders", "JarvisTestProcesses", "JarvisProcess"]
+            dependencies: ["JarvisEvaluation", "JarvisCore", "JarvisBrainProviders", "JarvisTestProcesses", "JarvisProcess"],
+            path: "server/Tests/JarvisEvaluationTests"
         ),
         .testTarget(
             name: "JarvisOverlayTests",
-            dependencies: ["JarvisOverlay", "JarvisTestDisplay"]
+            dependencies: ["JarvisOverlay", "JarvisTestDisplay"],
+            path: "frontend/macos/Tests/JarvisOverlayTests"
         ),
         .testTarget(
             name: "JarvisScreenCaptureTests",
-            dependencies: ["JarvisScreenCapture", "JarvisCore", "JarvisProcess", "JarvisTestProcesses"]
+            dependencies: ["JarvisScreenCapture", "JarvisCore", "JarvisProcess", "JarvisTestProcesses"],
+            path: "frontend/macos/Tests/JarvisScreenCaptureTests"
         ),
         .testTarget(name: "JarvisScenarioHarnessTests", dependencies: ["JarvisScenarioHarness", "JarvisCore", "JarvisBrainProviders", "JarvisProcess"]),
         // The Gate compiles this target but never runs it; scripts/run-live-tests.sh does.
@@ -95,7 +109,8 @@ let package = Package(
         // Separate from JarvisCoreTests so that target stays Foundation-only.
         .testTarget(
             name: "JarvisViewerTests",
-            dependencies: ["JarvisCore"]
+            dependencies: ["JarvisCore"],
+            path: "frontend/macos/Tests/JarvisViewerTests"
         ),
     ]
 )

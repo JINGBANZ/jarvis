@@ -15,16 +15,16 @@ than four queues that can each starve, stall, or lie independently.
 ## One Event, Two Projections
 
 Every occurrence becomes one versioned
-[`SessionEvent`](../Sources/JarvisCore/Diagnostics/SessionEvent.swift): a stable kind, session and
+[`SessionEvent`](../server/Sources/JarvisCore/Diagnostics/SessionEvent.swift): a stable kind, session and
 attempt attribution where applicable, occurrence and record timing, and typed detail. One occurrence
 produces one event; nothing is mirrored into a second call or a second stack.
 
 Producers keep narrow typed views —
-[`BrainTrafficAuditing`](../Sources/JarvisCore/Diagnostics/BrainTrafficAuditing.swift),
-[`CoachingAttemptAuditing`](../Sources/JarvisCore/Diagnostics/CoachingAttemptAuditing.swift), and
-[`ActivityEventRecording`](../Sources/JarvisCore/Diagnostics/ActivityEventRecording.swift) — plus the
+[`BrainTrafficAuditing`](../server/Sources/JarvisCore/Diagnostics/BrainTrafficAuditing.swift),
+[`CoachingAttemptAuditing`](../server/Sources/JarvisCore/Diagnostics/CoachingAttemptAuditing.swift), and
+[`ActivityEventRecording`](../server/Sources/JarvisCore/Diagnostics/ActivityEventRecording.swift) — plus the
 free `jlog` function for diagnostics. All of them converge on one per-session
-[`FileSessionAudit`](../Sources/JarvisCore/Diagnostics/FileSessionAudit.swift) handle. Focused tests
+[`FileSessionAudit`](../server/Sources/JarvisCore/Diagnostics/FileSessionAudit.swift) handle. Focused tests
 and callers without a session pass `nil`; there is no disabled implementation, because absence
 already means "do not record."
 
@@ -32,7 +32,7 @@ Two projections read that one stack:
 
 | Projection | What it shows |
 |---|---|
-| The **Activity window** ([`ActivityLog`](../Sources/JarvisCore/Diagnostics/ActivityLog.swift)) | The high-level human story, drawn from the closed [`ActivityEvent`](../Sources/JarvisCore/Diagnostics/ActivityEvent.swift) presentation set |
+| The **Activity window** ([`ActivityLog`](../server/Sources/JarvisCore/Diagnostics/ActivityLog.swift)) | The high-level human story, drawn from the closed [`ActivityEvent`](../server/Sources/JarvisCore/Diagnostics/ActivityEvent.swift) presentation set |
 | The **owner-only session folder** | The detailed record an agent or evaluator inspects: provider traffic, attempt provenance, and `jarvis-debug.log` |
 
 The closed presentation set is what keeps transport, retry, timing, and lifecycle detail out of the
@@ -51,8 +51,8 @@ on the worker. Bounded, content-free fingerprints describe the client-encoded pr
 usage counters describe measured reuse, and missing counters remain unknown. Revision and rewrite
 reason connect a changed prefix to its declared boundary; their interpretation is defined in
 [architecture.md → Context composition](./architecture.md#context-composition). The typed metadata
-lives in [`BrainCacheObservation`](../Sources/JarvisCore/Diagnostics/BrainCacheObservation.swift)
-and [`CoachingRequestContext`](../Sources/JarvisCore/Diagnostics/CoachingRequestAttribution.swift);
+lives in [`BrainCacheObservation`](../server/Sources/JarvisCore/Diagnostics/BrainCacheObservation.swift)
+and [`CoachingRequestContext`](../server/Sources/JarvisCore/Diagnostics/CoachingRequestAttribution.swift);
 recording it shares the same optional evidence contract as the raw traffic.
 
 Attempt transcript records retain the same start/end range used in formatted context plus internal
@@ -99,7 +99,7 @@ Recommendations distinguish immediate workarounds from supported product correct
 concrete trigger and observable outcome. Material timing analysis separates provider-call duration from
 the overall wait for a user-visible result; a measured delay alone does not establish a defect. The
 instructions live in
-[`JarvisPrompts+Evaluation.swift`](../Sources/JarvisEvaluation/JarvisPrompts+Evaluation.swift).
+[`JarvisPrompts+Evaluation.swift`](../server/Sources/JarvisEvaluation/JarvisPrompts+Evaluation.swift).
 
 The same record is what the human sees: a session that lost evidence reads as an **incomplete record**
 in the Activity window, live and when browsed in history. A session whose marker cannot be read at all
@@ -153,7 +153,7 @@ exist as owner-only screenshot files there. Screenshot attachments for Activity 
 the row that references them. Nothing archives raw microphone audio or a separate live
 transcript, and the capture heartbeat carries content-free frame progress only.
 
-The implementation lives in `Sources/JarvisCore/Diagnostics/`; focused isolation tests cover bounded
+The implementation lives in `server/Sources/JarvisCore/Diagnostics/`; focused isolation tests cover bounded
 admission, continued recording after one loss, persistence failures, immutable close, independent
 Stop-to-Start lifecycle, and the incomplete-record notice. The repository gate is
 `swift build && ./scripts/run-tests.sh`.

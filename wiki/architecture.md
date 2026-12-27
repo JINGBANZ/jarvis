@@ -2,11 +2,12 @@
 
 > A living document. Describes the vision, the harness loop, the components, and the principles
 > that govern Jarvis. Exact schemas, prompts, and config are not duplicated here — they live in
-> `Sources/JarvisCore/` (`Prompts/`, `Coach/Tools/`, `Config/Config.swift`).
+> `server/Sources/JarvisCore/` (`Prompts/`, `Coach/Tools/`, `Config/Config.swift`).
 
 > **Scope:** This page describes the **native Swift app**, built directly rather than on a fork of
 > an existing tool; the selection criteria and build-versus-fork rationale are in
-> [landscape-survey.md](./landscape-survey.md) and [fork-evaluation.md](./fork-evaluation.md).
+> [landscape-survey.md](./landscape-survey.md) and [fork-evaluation.md](./fork-evaluation.md). How other
+> systems fit in is under [Server and frontends](#server-and-frontends).
 
 > The cross-cutting contract for isolating optional runtime work is
 > [lean-coaching-core.md](./lean-coaching-core.md).
@@ -167,7 +168,7 @@ moments the model judges worthwhile.
    do not require a reflexive capture.
 5. The model calls `speak(hint)` with one direct, connected hint string
    (Structured Outputs / `strict:true`), within the total word budget in
-   [`Speak.swift`](../Sources/JarvisCore/Coach/Tools/Speak.swift), or calls `stay_silent`.
+   [`Speak.swift`](../server/Sources/JarvisCore/Coach/Tools/Speak.swift), or calls `stay_silent`.
    The box wraps the hint to its width, so the model writes readable prose without choosing visual
    line breaks. A tool call is **required** on every model response: silence is an
    explicit tool, never plain text. Under a "stay silent by calling no tool" contract the model still
@@ -215,7 +216,7 @@ appears under "Available additional tools" as one line, its name and its
 one-sentence description; the model calls `load_tool` to receive its schema and guidance as a plain tool result,
 then calls it through `call_tool` with the tool's name and its arguments as JSON text, which the
 runner routes to the tool exactly as a direct call
-([`ToolInvocation+Parsing.swift`](../Sources/JarvisCore/Brain/ToolInvocation+Parsing.swift)). So the
+([`ToolInvocation+Parsing.swift`](../server/Sources/JarvisCore/Brain/ToolInvocation+Parsing.swift)). So the
 `tools` array is fixed for the whole session and byte-identical on every request, on every brain.
 That is the property the design exists for: a changed array misses the prompt cache from the tools
 block on, and on Claude Fable 5.1 it invalidates every replayed thinking block bound to the earlier
@@ -237,7 +238,7 @@ already re-asks on a malformed call. OpenClaw and Goose ship a similar trio, sea
 call; the catalog in the prompt stands in for their search tool, so two suffice here.
 
 A **skill** is coaching guidance for a kind of question, bundled as
-`Sources/JarvisCore/Resources/Skills/<name>/SKILL.md` in the agentskills.io format: frontmatter
+`server/Sources/JarvisCore/Resources/Skills/<name>/SKILL.md` in the agentskills.io format: frontmatter
 naming the skill and describing it in one line, then the body. `coding-with-ai` is a separate,
 optional companion to `coding`: each refers to the other by name and loads it too when it applies
 and is not already loaded, rather than one nesting inside the other. `SkillCatalog` reads and validates
@@ -268,7 +269,7 @@ proactive help does not block a later direct request.
 The bundled skill files own domain coaching policy. The coding skill owns orientation before
 strategy and next steps, and full solutions only on explicit request; those rules are absent when
 that skill is disabled or unavailable. In particular,
-[`customer-scenario-design`](../Sources/JarvisCore/Resources/Skills/customer-scenario-design/SKILL.md)
+[`customer-scenario-design`](../server/Sources/JarvisCore/Resources/Skills/customer-scenario-design/SKILL.md)
 covers enterprise workflow-automation role-play. It remains independent of `system-design` because
 customer discovery and scope agreement need their own staging; loading a mandatory companion would
 introduce a competing progression and unnecessary context. Personal examples belong in optional
@@ -284,7 +285,7 @@ coaching quality.
 A load belongs to the attempt that made it and becomes session state only when that attempt commits
 a turn. An attempt that fails simply loads again, at the cost of one round trip, and in exchange
 "already loaded" is true exactly when the loaded content is in history the model can still read. Compaction
-keeps those pairs verbatim under the summary for the same reason ([`CoachHistory`](../Sources/JarvisCore/Coach/CoachHistory.swift)).
+keeps those pairs verbatim under the summary for the same reason ([`CoachHistory`](../server/Sources/JarvisCore/Coach/CoachHistory.swift)).
 
 ### References
 
@@ -368,7 +369,7 @@ A call to a tool the session does not offer, or a load naming something it does 
 with a plain "no tool named X is available" rather than failing the attempt; a deferred tool called
 by its own name is answered with a pointer to `call_tool`. The per-attempt response
 cap is defined by `CoachAttemptRunner.maxToolIterations` in
-[`CoachAttemptRunner.swift`](../Sources/JarvisCore/Coach/CoachAttemptRunner.swift). Every trigger
+[`CoachAttemptRunner.swift`](../server/Sources/JarvisCore/Coach/CoachAttemptRunner.swift). Every trigger
 reserves the final response for a terminal action, with a completion reminder excluded from committed
 history: manual requests force speak, while automatic turns permit speak or stay_silent. No further
 retrieval or capture runs on that response. Attempts offering document reads also remind the model to disclose
@@ -422,7 +423,7 @@ response to answer into, so an unusable reply there with no prose fails the atte
 [ordered route](#ordered-provider-route) retries. Before the final response, an automatic turn whose reply is prose alone fails
 the same way, since it must choose between `speak` and `stay_silent`. Answering instead of failing is
 deliberate: a failed attempt costs the route's retry delay, and on a press it leaves the user waiting
-for a hint they asked for ([`CoachAttemptRunner`](../Sources/JarvisCore/Coach/CoachAttemptRunner.swift)).
+for a hint they asked for ([`CoachAttemptRunner`](../server/Sources/JarvisCore/Coach/CoachAttemptRunner.swift)).
 
 ### The detail box
 
@@ -430,7 +431,7 @@ A reply is one compact `hint` string plus one optional Markdown `detail`. The hi
 `detail` is for supporting content requested by a loaded skill or the paragraphs an explanation needs.
 Activity persists the delivered hint and detail. Its decoder normalizes older caption arrays when
 reading saved sessions, so session history remains readable without rewriting files; see
-[`ActivityResponse`](../Sources/JarvisCore/Diagnostics/ActivityResponse.swift).
+[`ActivityResponse`](../server/Sources/JarvisCore/Diagnostics/ActivityResponse.swift).
 Every session declares `detail`, because every session has the Overlay Box to show it. Collapse hides
 both sections while incoming hints and details remain available after expansion. Activity and model
 history retain that accepted content. `detail` is nullable rather than absent, which is what makes a
@@ -451,10 +452,10 @@ Detail can also hold requested content that cannot fit in the short hint, or an 
 warranted by an explicit request or a specific understanding gap. The hint stands alone with a
 concise answer or summary. The general detail default defers to the loaded skill so brevity does not
 make the user press Show code for every implementation step. The pairing rules, placement headers, and exceptions live in the
-[`coding` skill](../Sources/JarvisCore/Resources/Skills/coding/SKILL.md); the core keeps no second
+[`coding` skill](../server/Sources/JarvisCore/Resources/Skills/coding/SKILL.md); the core keeps no second
 copy of that domain policy.
 
-[`ReplyDetail`](../Sources/JarvisCore/Overlay/ReplyDetail.swift) splits one detail into an ordered
+[`ReplyDetail`](../server/Sources/JarvisCore/Overlay/ReplyDetail.swift) splits one detail into an ordered
 list of segments: the first fenced block the code bounds accept, the first `mermaid` fence the
 renderer accepts, and the prose before, between, and after them. The segments keep the order the
 model wrote them, so a sentence written after a block reads after it and a line that introduces a
@@ -464,27 +465,27 @@ model reads back what is available in the box rather than assuming its block lan
 goes on, so a valid block written after a broken one still reaches the box. Everything else stays in
 the prose and renders inline where it was written, including a fence written after the shown one of
 its kind.
-[`CodeBlock`](../Sources/JarvisCore/Overlay/CodeBlock.swift) rejects oversized code rather than
-cutting it into an invalid fragment. [`DiagramHint`](../Sources/JarvisCore/Overlay/DiagramHint.swift)
+[`CodeBlock`](../server/Sources/JarvisCore/Overlay/CodeBlock.swift) rejects oversized code rather than
+cutting it into an invalid fragment. [`DiagramHint`](../server/Sources/JarvisCore/Overlay/DiagramHint.swift)
 accepts a bounded Mermaid subset of rectangular labeled boxes and directed connections; the parser
 owns the grammar and limits; the design skills own stage-specific model-facing usage guidance. Native
-[`DiagramHintImage`](../Sources/JarvisOverlay/DiagramHintImage.swift) draws that inert graph into a
+[`DiagramHintImage`](../frontend/macos/Sources/JarvisOverlay/DiagramHintImage.swift) draws that inert graph into a
 memory-only image, needing no JavaScript, browser, remote assets, or extra window. Nothing is drawn on
 the interviewer's shared canvas.
 
-[`OverlayBoxPanel`](../Sources/JarvisOverlay/OverlayBoxPanel.swift) is two stacked sections of the one
+[`OverlayBoxPanel`](../frontend/macos/Sources/JarvisOverlay/OverlayBoxPanel.swift) is two stacked sections of the one
 capture-excluded panel: the hint box on top, the detail box below. The hint box holds hints only; a
 hint whose reply carried a detail ends with a dim marker in the same text, not a control
 ([#336](https://github.com/JINGBANZ/jarvis/issues/336) makes it clickable later). The detail box
-renders the whole document in [`DetailView`](../Sources/JarvisOverlay/DetailView.swift): prose as
+renders the whole document in [`DetailView`](../frontend/macos/Sources/JarvisOverlay/DetailView.swift): prose as
 attributed text, a table as a grid, a code block in monospace with `diff` lines tinted and struck, and
 a mermaid block drawn in place. Prose is what Apple's parser (`AttributedString(markdown:)`, CommonMark
 plus GFM tables and strikethrough) marks up, and
-[`DetailProseFormatting`](../Sources/JarvisOverlay/DetailProseFormatting.swift) draws every block kind
+[`DetailProseFormatting`](../frontend/macos/Sources/JarvisOverlay/DetailProseFormatting.swift) draws every block kind
 it emits: larger semibold headings, numbered items with their own number, bullets that change with
 depth, nested items and a list item's later paragraphs hanging under the item's text, quotes with a
 left bar and dimmer text, and a thematic break as a full-width rule. One switch in
-[`DetailProseFormatting+Block`](../Sources/JarvisOverlay/DetailProseFormatting+Block.swift) names every
+[`DetailProseFormatting+Block`](../frontend/macos/Sources/JarvisOverlay/DetailProseFormatting+Block.swift) names every
 kind, so the compiler flags one left out, and a kind a later SDK adds reads as a paragraph. Syntax the
 parser does not know, such as task lists, footnotes, or math, shows as written. Of the HTML tags, only
 `<br>` becomes a line break, which is how a model breaks a line inside a table cell; any other tag
@@ -493,12 +494,12 @@ Markdown library: MarkdownUI and Textual are SwiftUI views (Textual also needs m
 JavaScript highlighter), a web view would put a browser engine in the capture-excluded panel, and
 swift-markdown parses the same syntax without drawing it. A table is one `NSTextTable` whose cell
 paragraphs carry its blocks
-([`DetailProseFormatting+Table`](../Sources/JarvisOverlay/DetailProseFormatting+Table.swift)): the
+([`DetailProseFormatting+Table`](../frontend/macos/Sources/JarvisOverlay/DetailProseFormatting+Table.swift)): the
 header row is semibold, the delimiter row's column alignment is kept, and cells wrap in a narrow box.
 The formatter sets no column widths, so columns share the width equally: it renders before the box
 width is known, and giving each column at least its widest word needs that width. Quote bars and rules are text blocks too. The prose and code views are TextKit 1
 by choice: TextKit 2 does not lay out text tables or blocks and would fall back to TextKit 1 silently.
-[`DetailDocumentView`](../Sources/JarvisOverlay/DetailDocumentView.swift) stacks one view per
+[`DetailDocumentView`](../frontend/macos/Sources/JarvisOverlay/DetailDocumentView.swift) stacks one view per
 segment, top to bottom in document order, rather than one text view with the diagram attached
 inline. Apple's Markdown parser gives no syntax coloring or diff tinting and cannot draw a diagram, so
 the code block and diagram keep their own formatters. Diagram sizing follows the width and readability
@@ -508,7 +509,7 @@ There is one detail box, so a later reply replaces what is in it. Its title stri
 detail came from and carries the recovery: back and forward arrows step through the session's details
 and hold the box wherever they stop, stepping forward onto the newest resumes following, Pin holds the
 newest, and Dismiss rolls the box down to the strip so the arrows and Pin stay reachable.
-[`DetailSlot`](../Sources/JarvisCore/Overlay/DetailSlot.swift) owns that rule, which is why it is
+[`DetailSlot`](../server/Sources/JarvisCore/Overlay/DetailSlot.swift) owns that rule, which is why it is
 Foundation-only and unit-tested without a window. Clear empties both boxes unless the box is held,
 since the user asked for that reference to stay, and Stop resets both. Eviction is the cost of one
 box; [#336](https://github.com/JINGBANZ/jarvis/issues/336) is the follow-up if a live run shows the
@@ -546,7 +547,7 @@ Long-path labels in the connected view sit in side gutters when width allows; na
 and readable boxes. Clear side approaches use side-entry arrowheads to distinguish them from normal
 incoming flow. Dashed Mermaid arrows and the parser's restricted `linkStyle` subset are inert parsed
 data; arbitrary CSS remains rejected (see
-[`DiagramHintLinkStyle`](../Sources/JarvisCore/Overlay/DiagramHintLinkStyle.swift)).
+[`DiagramHintLinkStyle`](../server/Sources/JarvisCore/Overlay/DiagramHintLinkStyle.swift)).
 Labels share the explicit edge color and use a contrasting background for dark text, while
 unlabeled/default flow stays neutral. Layout
 preserves every node, label, and directed connection. Readability takes precedence over compactness:
@@ -592,7 +593,7 @@ It exists so the user can see which speech is waiting for coaching, most of all 
 and the saved box width leaves the column out; whether it is shown persists in `OverlayAppearance`.
 Collapse hides it with the log, and Stop clears it.
 
-Rows come from [`TranscriptPaneContent`](../Sources/JarvisCore/Overlay/TranscriptPaneContent.swift):
+Rows come from [`TranscriptPaneContent`](../server/Sources/JarvisCore/Overlay/TranscriptPaneContent.swift):
 the newest 200 finalized lines in spoken order (`ConversationChronology`), then one in-progress row
 per speaker. The user's lines are teal and the other side's white. A line before the coach's
 committed transcript boundary is dimmed, because a completed attempt has consumed it, whether sent
@@ -689,7 +690,7 @@ coach state, keeps one session boundary that every component already honors. It 
 `TriggerReason`; while stopped it beeps like the coaching shortcuts and starts nothing.
 
 Keyboard shortcuts use **Carbon `RegisterEventHotKey`**, which needs no Accessibility/TCC permission.
-[`CoachingShortcut`](../Sources/JarvisCore/Config/CoachingShortcut.swift) provides stable event identities;
+[`CoachingShortcut`](../server/Sources/JarvisCore/Config/CoachingShortcut.swift) provides stable event identities;
 `HotkeyController` dispatches only matching Jarvis events. Each binding persists independently through
 `HotkeyPreferences`. Registering a replacement happens before releasing the old binding, so a
 collision—including another Jarvis shortcut—keeps the prior working binding. Each action also supports
@@ -746,7 +747,7 @@ automatic mode.
 
 | Component | Responsibility | Built on (borrowed) |
 |---|---|---|
-| **SessionComposition** | Own one session from an accepted Start to coaching ready, capture-heartbeat handling, and Stop, over an `AudioSource` (`Sources/JarvisApp/Capture/AudioSource.swift`) the caller supplies. Production passes `AggregateEchoCapture` and keeps the default screen capture, `WindowScopedScreenCapture`; the [live e2e mode](./live-e2e-tests.md) passes `FixtureAudioSource` and `FixtureScreenCapture`. One composition lets the live e2e run exercise the production Start path with supplied audio and screen ports. The focused cache scenario also supplies configuration, a synthetic skill catalog, and a bounded provider sender through defaulted constructor ports; the normal app uses their production defaults. `AppDelegate` keeps Start validation and preflight, readiness rendering, the global shortcuts, the menu, Settings, and Activity; `JarvisReadiness.activeSession` is the one live readiness token both check callbacks against, and a pending replacement Start's guards also accept its candidate token (`isCurrent`). | Composition over the components below. |
+| **SessionComposition** | Own one session from an accepted Start to coaching ready, capture-heartbeat handling, and Stop, over an `AudioSource` (`server/Sources/JarvisSession/Audio/AudioSource.swift`) the caller supplies. Production passes `AggregateEchoCapture` and `WindowScopedScreenCapture`; the [live e2e mode](./live-e2e-tests.md) passes `FixtureAudioSource` and `FixtureScreenCapture`. One composition lets the live e2e run exercise the production Start path with supplied audio and screen ports. The focused cache scenario also supplies configuration, a synthetic skill catalog, and a bounded provider sender through defaulted constructor ports; the normal app uses their production defaults. `AppDelegate` keeps Start validation and preflight, readiness rendering, the global shortcuts, the menu, Settings, and Activity; `JarvisReadiness.activeSession` is the one live readiness token both check callbacks against, and a pending replacement Start's guards also accept its candidate token (`isCurrent`). | Composition over the components below. |
 | **AggregateEchoCapture** | The whole capture path: one **private Core Audio aggregate device** = the built-in mic (`me`, clock master) + a system-output **process tap** (`them`, drift-compensated onto the mic's clock). A single IOProc delivers both sample-synced at the device's **native rate** — the one-clock case AEC3 needs; the capture **reads that rate and resamples mic+tap up to 48 kHz** for AEC3 (a no-op when the device is already 48 kHz). So **any input device works** — built-in, USB, 44.1 kHz gear, or AirPods (Bluetooth HFP at 16/24 kHz) — instead of the old hard 48 kHz pin that silently failed to start on Bluetooth mics. Inside the callback it runs AEC3 (tap = far reference, mic = near), removing the other side's speaker bleed from the mic *before* transcription — no headphones, and double-talk works (measured 30–50 dB cancellation). The untouched resampled tap remains the `them` source while a separate padded/truncated copy aligns AEC; wire delivery is serialized off the realtime IOProc. Separate Silero VAD instances score these post-AEC streams for every provider (resampled to 16 kHz) on the delivery queue rather than the IOProc, and emit content-free turn edges. Both capture streams then resample to the selected provider’s wire format (`TranscriptionProvider.audioFormat`: 16 kHz for Gemini/Deepgram, 24 kHz for OpenAI/Apple). Replaces the old separate `AVAudioEngine` mic + `SCStream`. | Core Audio (`AudioHardwareCreateProcessTap`, private aggregate device, drift compensation) + `AVAudioConverter` resampling + WebRTC **AEC3** + **Silero VAD** via Core ML. |
 | **WebRTCEchoCanceller** | AEC3 echo canceller driven at 48 kHz on 10 ms frames inside the capture IOProc; far reference first, then the mic cleaned in place. | WebRTC **AEC3** (`webrtc-audio-processing`), vendored static + zero-dylib via `scripts/build-aec.sh`. |
 | **ErrorReporter** | The single funnel for user-facing failures. Severity on a Foundation-only `UserFacingError` decides the lifecycle consequence; an explicit startup/runtime context decides presentation. Startup failures may alert, but runtime failures never activate Jarvis or present UI even when they stop the session. `ProviderFailure` feeds attempt outcomes into the finite provider route; cycle exhaustion uses the session recovery policy. Fixed, typed Activity outcomes carry stable on-disk identities while raw detail stays in `JarvisLog`. | AppKit (`NSAlert`) for startup only. |
@@ -765,6 +766,31 @@ automatic mode.
 Each component has one job and a narrow interface. The CoachDriver is the only place the
 "intelligence" lives, and even there the intelligence is the model — the driver just wires events
 to tool calls and enforces safety.
+
+### Server and frontends
+
+Jarvis has two halves. A **frontend** is the app a person sees: it records the microphone and the
+system audio, takes screenshots, and shows the overlay, the settings, and past sessions. The
+**server** does the rest: transcription, the coaching loop, keys, settings, and session history. What
+needs a microphone, a screen, a window, or an OS permission goes in `frontend/`. Everything else goes
+in `server/`, which never depends on a frontend.
+
+| Frontend | Written in | How it uses the server |
+|---|---|---|
+| `frontend/macos/` | Swift, AppKit | Links the server's libraries into its own process |
+| `frontend/linux/` | Python, GTK 3 | Starts `jarvis-server` and calls it over HTTP on `127.0.0.1` |
+
+[`server/API.md`](../server/API.md) is the one list of routes for every frontend. The server doesn't
+know which one is calling, so a new frontend adds no code to it. The routes are plain HTTP, and events
+are one JSON object per line. WebSocket or a generated client would tie frontends to a library; this
+way any language can call the server with what it already has. The server is in Swift on every system,
+because the coaching code needs only Foundation and runs on Linux as it is, and a second version in
+another language would have to be kept in step with it. The Linux app uses GTK 3, because GTK 4 can't
+place a window or keep it on top, which the overlay needs.
+
+[`server/PLAN.md`](../server/PLAN.md) says what is left and which parts have their own code on Linux.
+To add a frontend, start with
+[CONTRIBUTING.md](../CONTRIBUTING.md#adding-an-app-for-another-system).
 
 ### Capture: device-rate adaptation
 
@@ -1017,7 +1043,7 @@ pending work's reason; when another natural trigger arrives, its newer reason de
 snapshot.
 
 Temporary and unknown failures exhaust a target at the code-owned threshold (see
-[`BrainRouteSession.failuresPerTarget`](../Sources/JarvisCore/Coach/BrainRouteSession.swift)). A proven
+[`BrainRouteSession.failuresPerTarget`](../server/Sources/JarvisCore/Coach/BrainRouteSession.swift)). A proven
 permanent provider-boundary failure exhausts it immediately. The next fresh attempt advances to the
 next configured target; unavailable targets are skipped without synthetic provider attempts. Retries
 use a fixed short delay that an incoming natural trigger may wake early, with no exponential backoff.
@@ -1037,7 +1063,7 @@ ends the failure streak.
 Proven permanent target failures remain excluded for the session, including across fresh cycles and
 Settings edits; when all configured targets are permanently unavailable, `brainRouteExhausted` ends
 the session and Activity names the cause. A failure streak that reaches the recovery ceiling
-([`BrainCycleRecovery.ceiling`](../Sources/JarvisCore/Coach/BrainCycleRecovery.swift), ten minutes)
+([`BrainCycleRecovery.ceiling`](../server/Sources/JarvisCore/Coach/BrainCycleRecovery.swift), ten minutes)
 without a success ends the session through its own `brainRecoveryExpired` reason, even without new
 speech, and Activity quotes the most recent failed cycle's cause. The ceiling clock starts at the
 streak's first failed cycle, not at the last success. Silence probes stop after a long quiet stretch,
@@ -1103,7 +1129,7 @@ rather than a per-turn screenshot.
   Responses. The tool loop is threaded with `function_call` / `function_call_output` items, with the
   model's `reasoning` items replayed verbatim ahead of the call — OpenAI's requirement for the model
   to continue its chain of thought over a tool result instead of re-reasoning from scratch.
-  [`BrainAccessor`](../Sources/JarvisBrainProviders/Accessor/BrainAccessor.swift) is the transport
+  [`BrainAccessor`](../server/Sources/JarvisBrainProviders/Accessor/BrainAccessor.swift) is the transport
   every target shares, and one `BrainWireFormat` per API family holds the JSON and decodes its own
   event stream ([Latency](#latency)). Every format replays
   an assistant message by one rule: its raw items when present, otherwise its parsed calls,
@@ -1142,7 +1168,7 @@ rather than a per-turn screenshot.
   identifiers and arguments (including delivered coaching), and linked tool results. Historical
   requests are evidence to summarize, never instructions to answer. Stored screenshots are already
   replaced by the earlier-image text stub; that stub does not establish a capture failure. The retention and topic-retirement policy lives in
-  [`JarvisPrompts.HistorySummary`](../Sources/JarvisCore/Prompts/JarvisPrompts+HistorySummary.swift).
+  [`JarvisPrompts.HistorySummary`](../server/Sources/JarvisCore/Prompts/JarvisPrompts+HistorySummary.swift).
   The model returns a JSON briefing covering context, decisions, prior coaching, open questions, and
   verification evidence. The validator also accepts a single whole-response Markdown fence because
   Haiku can wrap valid briefing JSON despite the prompt requesting bare JSON. An untagged fence or
@@ -1186,7 +1212,7 @@ rather than a per-turn screenshot.
   [Capabilities](#capabilities) for the mechanism). The prompt holds Jarvis's identity and common response
   policy; always-on tool declarations hold their usage guidance. Additional capabilities have a
   one-line catalog entry the model loads when the question calls for it. The bundled catalog is in
-  [`Resources/Skills`](../Sources/JarvisCore/Resources/Skills/); those files own the domain policies
+  [`Resources/Skills`](../server/Sources/JarvisCore/Resources/Skills/); those files own the domain policies
   for behavioral, coding, coding-with-ai, customer-scenario-design, and system-design questions.
   The base prompt owns the common action policy and restraint. There is no runtime stage classifier
   or persisted question classification.
@@ -1390,11 +1416,11 @@ ChatGPT or Claude plan pay for coaching instead of a metered API key. Both are s
 [`scripts/lib/cliproxyapi.sh`](../scripts/lib/cliproxyapi.sh). The helper holds the OAuth sign-ins
 and serves them on 127.0.0.1: Codex on its OpenAI Responses route (`/v1/responses`) and Claude Code
 on Anthropic's own Messages route (`/v1/messages`), so both subscriptions go through the one
-[`BrainAccessor`](../Sources/JarvisBrainProviders/Accessor/BrainAccessor.swift) with the wire format
+[`BrainAccessor`](../server/Sources/JarvisBrainProviders/Accessor/BrainAccessor.swift) with the wire format
 of their API family (`ResponsesWireFormat`, `MessagesWireFormat`), and the attempt runner reads one
 provider-neutral reply. Only the route, the key, the wire format, and the failure table differ, and
 each provider's
-[`BrainProviderDescriptor`](../Sources/JarvisCore/Brain/BrainProviderDescriptor.swift) names them,
+[`BrainProviderDescriptor`](../server/Sources/JarvisCore/Brain/BrainProviderDescriptor.swift) names them,
 together with its display name and effort floor, and for a subscription the helper's credential
 provider, login flag, and account-file prefix.
 
@@ -1405,7 +1431,7 @@ not rely on. Bundled rather than installed: users install nothing, and when a ve
 format the fix is a Jarvis release with a bumped pin, not an upgrade the user has to find. The cost
 is about 60 MB on disk and 20 MB per update.
 
-- **One helper per app launch** ([`LocalProxySupervisor`](../Sources/JarvisBrainProviders/Proxy/LocalProxySupervisor.swift)).
+- **One helper per app launch** ([`LocalProxySupervisor`](../server/Sources/JarvisBrainProviders/Proxy/LocalProxySupervisor.swift)).
   It starts when the saved route names a subscription at launch, when Connections appears, when the
   Settings hub or Brain page needs sign-in state and a sign-in is saved, and when a Start, or a route
   edit applied to a running session, routes to a subscription. It stays up between sessions, because it is idle then and a sign-in
@@ -1474,7 +1500,7 @@ is about 60 MB on disk and 20 MB per update.
   which the runner answers by running the first call; and reuses `prompt_cache_key` as the upstream
   session id, which is why Jarvis keeps that key stable. On the Claude route the request is already
   Anthropic's own shape
-  ([`MessagesWireFormat`](../Sources/JarvisBrainProviders/Accessor/MessagesWireFormat.swift)): the
+  ([`MessagesWireFormat`](../server/Sources/JarvisBrainProviders/Accessor/MessagesWireFormat.swift)): the
   helper forwards it with only its Claude Code disguise applied and its prompt-cache breakpoints
   injected, so the tool definitions reach Anthropic untouched. Jarvis sends the system prompt at the
   top level, screenshots as base64 `image` blocks, a round's tool results in one user message,
@@ -1495,9 +1521,9 @@ is about 60 MB on disk and 20 MB per update.
   because the backend does not serve the OpenAI API's mini tier.
 - **Failures read as the vendor wrote them.** The helper answers each route in its API family's
   error shape, its own errors included: OpenAI's on the Codex route
-  ([`OpenAIFailureClassifier`](../Sources/JarvisCore/Providers/OpenAI/OpenAIFailureClassifier.swift))
+  ([`OpenAIFailureClassifier`](../server/Sources/JarvisCore/Providers/OpenAI/OpenAIFailureClassifier.swift))
   and Anthropic's on the Claude route
-  ([`AnthropicFailureClassifier`](../Sources/JarvisCore/Providers/Anthropic/AnthropicFailureClassifier.swift)),
+  ([`AnthropicFailureClassifier`](../server/Sources/JarvisCore/Providers/Anthropic/AnthropicFailureClassifier.swift)),
   where `authentication_error` and `permission_error` are permanent, `not_found_error` and the
   helper's own `unknown provider for model` answer are configuration, and `rate_limit_error`,
   `overloaded_error`, `api_error`, and any other `invalid_request_error` (Anthropic's catch-all 400,
@@ -1512,8 +1538,8 @@ is about 60 MB on disk and 20 MB per update.
   unreachable failure that is temporary, so the cycle fails, listening continues, and the restart on
   the same endpoint serves the next attempt. Activity gives each its own next step: sign in from
   Connections, press Try again there when the sign-in service is down, or wait for the plan's limit
-  ([`ProviderFailure+Activity`](../Sources/JarvisCore/Providers/ProviderFailure+Activity.swift)).
-- **Sign-in happens only on the user's click** ([`LocalProxySignIn`](../Sources/JarvisBrainProviders/Proxy/LocalProxySignIn.swift)).
+  ([`ProviderFailure+Activity`](../server/Sources/JarvisCore/Providers/ProviderFailure+Activity.swift)).
+- **Sign-in happens only on the user's click** ([`LocalProxySignIn`](../server/Sources/JarvisBrainProviders/Proxy/LocalProxySignIn.swift)).
   Connections runs the helper's own `-codex-login` or `-claude-login` with `-no-browser` against this
   launch's configuration, opens the OAuth page it prints (the one browser open in this design, behind
   the Sign in click) once the line names one of the vendors' authorize hosts, and waits up to ten
@@ -1548,7 +1574,7 @@ The **Gemini API** target (`BrainProvider.gemini`, chosen in [Settings → Brain
 sends coaching to the stable version of Google's Interactions API
 (`BrainProviderDescriptor.geminiInteractionsEndpoint`) with the Gemini key saved in Connections. The
 key rides only in a request header, which the descriptor's auth scheme names and
-[`BrainAccessor`](../Sources/JarvisBrainProviders/Accessor/BrainAccessor.swift) sets. Brain requests
+[`BrainAccessor`](../server/Sources/JarvisBrainProviders/Accessor/BrainAccessor.swift) sets. Brain requests
 never follow a redirect, so the key never leaves in a URL or goes to a 3xx target. Requests carry the
 whole conversation, as every target's do, without server-side threading. Optional saved interactions
 follow [General → Privacy](./settings-window.md#general) and are off by default.
@@ -1559,7 +1585,7 @@ non-streaming reply complete. Bifrost would add a second helper of about 122 MB 
 data from its vendor by default. Google's OpenAI-compatible layer offers only Chat Completions.
 
 - **One wire format per API family.**
-  [`InteractionsWireFormat`](../Sources/JarvisBrainProviders/Accessor/InteractionsWireFormat.swift)
+  [`InteractionsWireFormat`](../server/Sources/JarvisBrainProviders/Accessor/InteractionsWireFormat.swift)
   uses the same transport, replay rule, and session memory as every other target. The provider
   descriptor names its endpoint, header, and failure table.
 - **Rules the live API enforces beyond its reference.**
@@ -1593,7 +1619,7 @@ data from its vendor by default. Google's OpenAI-compatible layer offers only Ch
   low-latency default and Flash-Lite for compaction summaries. Google routes some older Flash IDs
   to newer releases, so the catalog lists the concrete releases that serve those requests.
 - **Failures** read through
-  [`GeminiFailureClassifier`](../Sources/JarvisCore/Providers/Gemini/GeminiFailureClassifier.swift),
+  [`GeminiFailureClassifier`](../server/Sources/JarvisCore/Providers/Gemini/GeminiFailureClassifier.swift),
   which transcription shares.
   - A rejected key arrives as HTTP 400 with Google's older error body inside a list
     (`API_KEY_INVALID`), and is a permanent authentication failure.
@@ -1644,12 +1670,12 @@ Below the runner nothing knows the word `speak`: the transport reports neutral `
 values (the call's ordinal, name, and argument text so far) through the sink the runner hands
 `BrainClient.makeConversation(progress:)`, and the runner turns the first `speak` call's deltas
 into `BrainReplyProgress` snapshots with
-[`SpeakArgumentsScanner`](../Sources/JarvisCore/Coach/Tools/SpeakArgumentsScanner.swift), a pure
+[`SpeakArgumentsScanner`](../server/Sources/JarvisCore/Coach/Tools/SpeakArgumentsScanner.swift), a pure
 function of the text so far: the hint, whether its closing quote arrived, and the detail so far,
 with JSON escapes decoded only once they are whole. A `hint` value with the wrong type shows
 nothing early and falls through to the runner's schema re-ask after completion. Snapshots travel
 through one ordered channel per request to one main-actor consumer
-([`ReplyProgressRelay`](../Sources/JarvisCore/Coach/ReplyProgressRelay.swift)), which keeps only the
+([`ReplyProgressRelay`](../server/Sources/JarvisCore/Coach/ReplyProgressRelay.swift)), which keeps only the
 newest while it is busy and paints at most once per display frame, so an older state never lands
 after a newer one; the runner drains that channel before it delivers or withdraws, which is what
 orders the final state after the last paint. `deliver` finalizes the live entry
@@ -1847,7 +1873,7 @@ Enforcement-first, not convention. See [sandbox.md](./sandbox.md) for the full m
   substantive utterance — from either speaker; only clear non-semantic hesitation sounds are removed
   as pure cost — reaches the brain, and the brain decides whether it has anything worth
   saying — that restraint lives in the system prompt (see
-  [`JarvisPrompts.Coach.system`](../Sources/JarvisCore/Prompts/JarvisPrompts+Coach.swift)).
+  [`JarvisPrompts.Coach.system`](../server/Sources/JarvisCore/Prompts/JarvisPrompts+Coach.swift)).
   This keeps
   conversation natural during healthy operation. During provider failures, new speech coalesces
   within the finite cycle budget; subsequent cycles follow the [recovery cooldown](#ordered-provider-route). The hard control is
@@ -1868,7 +1894,6 @@ Enforcement-first, not convention. See [sandbox.md](./sandbox.md) for the full m
   **⌥⌘J** hotkey for an on-demand screen hint *does* exist — see [§2](#on-demand-coaching-shortcuts) — but it
   complements the proactive default; it is not a trigger-to-listen wake key.)
 - Productization: hosted auth, billing, or arbitrary provider chains.
-- Windows / cross-platform.
 
 ## 7. Design Principles
 

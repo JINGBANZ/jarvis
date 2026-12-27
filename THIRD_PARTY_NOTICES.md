@@ -7,7 +7,12 @@ CLIProxyAPI executable at `Contents/MacOS/cliproxyapi`. The native References he
 `Contents/Resources/ReferenceHelper/JarvisReferenceHelper` links macOS's system SQLite library.
 The helper also statically links ZIPFoundation for streamed DOCX ZIP access and uses system PDFKit.
 SQLite is public domain (https://www.sqlite.org/copyright.html); no SQLite code or separate runtime
-is bundled. These notices accompany binary distributions.
+is bundled. The Linux build of the helper links the distribution's SQLite and zlib and runs its
+separately installed `pdftotext`; none of them is bundled. These notices accompany binary distributions.
+
+Jarvis for Linux is built on the machine it runs on and isn't distributed as a binary. Publishing one also needs the
+notices of Hummingbird, SwiftNIO, SwiftNIO SSL with BoringSSL, Swift Crypto, and the other packages pinned in
+`server/Package.resolved`, which are statically linked into `jarvis-server`.
 
 
 `CJarvisAEC.xcframework` is a checksum-pinned universal static library downloaded by SwiftPM
@@ -386,9 +391,9 @@ POSSIBILITY OF SUCH DAMAGE.
 - License: **MIT**
 - Copyright (c) 2020-present Silero Team
 
-`Sources/JarvisApp/Resources/SileroVAD.mlmodelc` is the upstream 16 kHz model converted to Core ML by
+`server/Sources/JarvisSession/Resources/SileroVAD.mlmodelc` is the upstream 16 kHz model converted to Core ML by
 `scripts/build-vad.sh`, and is shipped inside the app bundle at
-`Contents/Resources/Jarvis_JarvisApp.bundle`. It carries the upstream trained weights, so this notice
+`Contents/Resources/Jarvis_JarvisSession.bundle` and beside the Linux backend. It carries the upstream trained weights, so this notice
 accompanies every binary distribution.
 
 ```
@@ -459,7 +464,7 @@ SOFTWARE.
 
 - Source: https://github.com/weichsel/ZIPFoundation (exact tag `0.9.20`, revision `22787ffb59de99e5dc1fbfe80b19c97a904ad48d`)
 - License: **MIT**
-- Runtime: statically linked in `JarvisReferenceHelper`; uses Apple system compression APIs on macOS.
+- Runtime: statically linked in `JarvisReferenceHelper`; uses Apple system compression APIs on macOS and the system zlib on Linux.
 
 ```
 MIT License

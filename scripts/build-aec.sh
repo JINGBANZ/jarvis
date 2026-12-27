@@ -12,8 +12,8 @@ export MACOSX_DEPLOYMENT_TARGET="14.0"
 unset PKG_CONFIG_PATH                     # keep Homebrew's incompatible abseil out
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-SHIM_CPP="$REPO_ROOT/scripts/aec/jarvis_aec.cpp"
-SHIM_HDR="$REPO_ROOT/scripts/aec/include"
+SHIM_CPP="$REPO_ROOT/server/Sources/CJarvisAEC/jarvis_aec.cpp"
+SHIM_HDR="$REPO_ROOT/server/Sources/CJarvisAEC/include"
 OUT_LIB="$REPO_ROOT/.build/aec/libjarvis-aec.a"
 
 WORK="${AEC_WORK:-$REPO_ROOT/.build/aec}"

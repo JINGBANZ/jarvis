@@ -24,7 +24,7 @@ reviews:
     - "!CHANGELOG.md"
 
   path_instructions:
-    - path: "Sources/JarvisCore/**"
+    - path: "server/Sources/JarvisCore/**"
       instructions: >-
         Foundation-only by contract: flag AppKit and other OS-framework imports, which belong in
         JarvisApp, JarvisOverlay, JarvisScreenCapture, or JarvisBrainProviders. File and network
@@ -32,7 +32,7 @@ reviews:
         own real I/O by design, including the owner-only secrets file and the `.jarvis/` session
         directory. Route and scheduling policy must stay pure Foundation state machines; the app
         supplies clients, timers, and speech-activity events.
-    - path: "Sources/JarvisCore/{Coach,Transcription,Triggers,Overlay,Audio,Support,Brain,Prompts,Screen,PrepMaterial}/**"
+    - path: "server/Sources/JarvisCore/{Coach,Transcription,Triggers,Overlay,Audio,Support,Brain,Prompts,Screen,PrepMaterial}/**"
       instructions: >-
         Coaching kernel. Direct OS reach-through — FileManager, FileHandle, Process, URLSession,
         NSLog — belongs behind an injected port, never inline in coaching policy, and the kernel may
@@ -41,7 +41,7 @@ reviews:
         Concrete provider adapters live in JarvisBrainProviders, outside this scope, and own their
         transports. `scripts/check-coaching-kernel.sh` is the enforcing guard and the authority on
         scope; report a disagreement with it as a finding about the guard, not about the code.
-    - path: "Sources/{JarvisApp,JarvisOverlay,JarvisScreenCapture}/**"
+    - path: "frontend/macos/Sources/**"
       instructions: >-
         Ghost mode: during the live pipeline and teardown no autonomous path may activate Jarvis,
         present UI beyond the two nonactivating capture-excluded overlay panels, open apps or URLs,
@@ -53,7 +53,7 @@ reviews:
       instructions: >-
         Swift 6 strict concurrency. Flag `@unchecked` or `nonisolated(unsafe)` used without a
         written reason. One primary type per file; focused extensions are named `Type+Purpose.swift`.
-    - path: "Tests/**"
+    - path: "**/Tests/**"
       instructions: >-
         swift-testing, not XCTest. A test must never be weakened, skipped, or deleted to make a
         change pass. Tests adapt to the code — do not ask for production seams added solely to make

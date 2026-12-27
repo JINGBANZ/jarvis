@@ -80,10 +80,14 @@ Mark breaking changes with `!` (`feat!:`) or a `BREAKING CHANGE:` footer. One lo
 
 ## Project overview
 
-Jarvis is a voice-only macOS menu-bar agent, currently focused on technical-conversation coaching,
-built with Swift 6, SwiftPM, and macOS 15+ APIs. Keep
-Foundation-only product logic in `JarvisCore`; keep AppKit, audio, capture, and other OS-bound code thin in
-`JarvisOverlay` or `JarvisApp`. The event loop starts at `Sources/JarvisCore/Coach/CoachDriver.swift`.
+Jarvis is a voice-only agent, currently focused on technical-conversation coaching. The macOS
+menu-bar app is built with Swift 6, SwiftPM, and macOS 15+ APIs; the Linux app is Python around
+`jarvis-server` ([server and frontends](wiki/architecture.md#server-and-frontends)). Code that needs
+a microphone, a screen, a window, or an OS permission lives in `frontend/`; everything else belongs
+in `server/`, which never depends on `frontend/`. One live session is composed in
+`server/Sources/JarvisSession`; see `server/PLAN.md`. Keep Foundation-only product logic in
+`JarvisCore`; keep AppKit, audio, capture, and other OS-bound code thin in `JarvisOverlay` or
+`JarvisApp`. The event loop starts at `server/Sources/JarvisCore/Coach/CoachDriver.swift`.
 
 ## Commands
 
@@ -95,6 +99,8 @@ Foundation-only product logic in `JarvisCore`; keep AppKit, audio, capture, and 
 | Live e2e tests and evals | `./scripts/run-live-tests.sh [scenario] [--evaluate] [--keep-going]` |
 | Discover evaluation suites | `./scripts/run-live-tests.sh --list` |
 | **Gate** | `swift build && ./scripts/run-tests.sh` |
+| Linux: build and run app | `./frontend/linux/build.sh --run` (reads `.env`; see `.env.example`) |
+| Linux: test | `cd frontend/linux && python3 -m unittest`, and `cd server && XDG_CONFIG_HOME="$(mktemp -d)" swift test` |
 
 ## Development rules
 

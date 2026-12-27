@@ -10,7 +10,7 @@
 
 ## Core Pages
 
-- **[architecture.md](./architecture.md)** — the vision, the harness loop, components, data flow, the models/APIs rationale, resilience, safety, and design principles. The design *why*; the *what* lives in `Sources/`.
+- **[architecture.md](./architecture.md)** — the vision, the harness loop, components, how the server and the frontends split the work, data flow, the models/APIs rationale, resilience, safety, and design principles. The design *why*; the *what* lives in `server/` and `frontend/`.
 - **[build-and-run.md](./build-and-run.md)** — the operational *how*: toolchain (SwiftPM + Command Line Tools, Xcode optional), the library/executable boundaries, swift-testing, packaging/signing and why TCC grants persist, running, and the activity viewer.
 - **[test-command-ownership.md](./test-command-ownership.md)** — one retained test-display identity per Mac, whole-command admission across worktrees, exact process teardown, terminal uncertainty, and finite rollout evidence.
 - **[transcription-benchmark.md](./transcription-benchmark.md)** — the explicit signed-app transcription regression harness: fixed synthetic inputs, the standard, scoped-reconnect, and two-turn session modes, deterministic scoring, privacy boundaries, result interpretation, and when to run it.

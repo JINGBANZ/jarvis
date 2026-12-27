@@ -453,7 +453,7 @@ class GuardTests(ScriptTests):
         guard = runpy.run_path(str(self.root / 'scripts/check-process-launching.py'))
         package = {'targets': [{'name': name, 'dependencies': []} for name in guard['PRODUCTION_TARGETS']]}
         for area in guard['SOURCE_AREAS']:
-            (self.root / 'Sources' / area).mkdir(parents=True)
+            (self.root / area).mkdir(parents=True)
         external = self.root / 'Tests/ReleaseReadiness/Fixture.swift'
         external.parent.mkdir(parents=True)
         external.write_text('import XCTest')
@@ -462,7 +462,7 @@ class GuardTests(ScriptTests):
         with self.assertRaisesRegex(ValueError, 'cannot import product modules'):
             guard['check_boundary'](self.root, package)
         external.write_text('import XCTest')
-        product = self.root / 'Sources/JarvisApp/Fixture.swift'
+        product = self.root / 'frontend/macos/Sources/JarvisApp/Fixture.swift'
         for source in ('let mode = environment["JARVIS_READINESS_MODE"]',
                        'let helper = "scripts/probe-release-ui.py"'):
             product.write_text(source)
@@ -474,10 +474,10 @@ class GuardTests(ScriptTests):
         package = {'targets': [{'name': name, 'dependencies': []}
                               for name in (*guard['PRODUCTION_TARGETS'], 'Intermediate')]}
         for area in guard['SOURCE_AREAS']:
-            (self.root / 'Sources' / area).mkdir(parents=True)
+            (self.root / area).mkdir(parents=True)
         check = guard['check_boundary']
         check(self.root, package)
-        source = self.root / 'Sources/JarvisProcess/Fixture.swift'
+        source = self.root / 'server/Sources/JarvisProcess/Fixture.swift'
         for forbidden in ('import JarvisTestProcesses', 'import JarvisScenarioHarness',
                           'let context = environment["JARVIS_TEST_RUN_SOCKET"]',
                           'TestCommandOwnership.makeLauncher()'):
@@ -495,13 +495,13 @@ class GuardTests(ScriptTests):
         package = {'targets': [{'name': name, 'dependencies': []}
                               for name in guard['PRODUCTION_TARGETS']]}
         for area in guard['SOURCE_AREAS']:
-            (self.root / 'Sources' / area).mkdir(parents=True)
+            (self.root / area).mkdir(parents=True)
         overlay = next(target for target in package['targets'] if target['name'] == 'JarvisOverlay')
         overlay['dependencies'] = [{'byName': ['JarvisTestDisplay', None]}]
         with self.assertRaisesRegex(ValueError, 'JarvisOverlay depends on JarvisTestDisplay'):
             guard['check_boundary'](self.root, package)
         overlay['dependencies'] = []
-        source = self.root / 'Sources/JarvisOverlay/Fixture.swift'
+        source = self.root / 'frontend/macos/Sources/JarvisOverlay/Fixture.swift'
         for text in ('import JarvisTestDisplay', 'OverlayTestDisplay(window: panel)',
                      'let display = environment["JARVIS_TEST_DISPLAY_ID"]'):
             source.write_text(text)
@@ -513,7 +513,7 @@ class GuardTests(ScriptTests):
         package = {'targets': [{'name': name, 'dependencies': []}
                               for name in (*guard['PRODUCTION_TARGETS'], 'JarvisTestProcesses', 'JarvisScenarioHarness')]}
         for area in guard['SOURCE_AREAS']:
-            (self.root / 'Sources' / area).mkdir(parents=True)
+            (self.root / area).mkdir(parents=True)
         check = guard['check_boundary']
         check(self.root, package)
         package['targets'][0]['dependencies'] = [{'byName': ['JarvisScenarioHarness', None]}]
@@ -524,13 +524,13 @@ class GuardTests(ScriptTests):
         with self.assertRaisesRegex(ValueError, 'JarvisTestProcesses.*JarvisProcess'):
             check(self.root, package)
         package['targets'][-2]['dependencies'] = []
-        process_source = self.root / 'Tests/Support/ProcessOwnership/Fixture.swift'
+        process_source = self.root / 'server/Tests/Support/ProcessOwnership/Fixture.swift'
         process_source.parent.mkdir(parents=True)
         process_source.write_text('import JarvisCore')
         with self.assertRaisesRegex(ValueError, 'process ownership must remain independent'):
             check(self.root, package)
         process_source.unlink()
-        misplaced = self.root / 'Sources/JarvisEvaluation/CoachingReplayExecutor.swift'
+        misplaced = self.root / 'server/Sources/JarvisEvaluation/CoachingReplayExecutor.swift'
         misplaced.write_text('struct CoachingReplayExecutor {}')
         with self.assertRaisesRegex(ValueError, 'scenario harness implementation'):
             check(self.root, package)
@@ -540,7 +540,7 @@ class GuardTests(ScriptTests):
         package = {'targets': [{'name': name, 'dependencies': []}
                               for name in (*guard['PRODUCTION_TARGETS'], 'JarvisApp', 'Bridge', 'JarvisTestHost')]}
         for area in guard['SOURCE_AREAS']:
-            (self.root / 'Sources' / area).mkdir(parents=True)
+            (self.root / area).mkdir(parents=True)
         guard['check_boundary'](self.root, package)
         package['targets'][-3]['dependencies'] = [{'target': ['Bridge', None]}]
         package['targets'][-2]['dependencies'] = [{'target': ['JarvisTestHost', None]}]
@@ -562,7 +562,7 @@ class GuardTests(ScriptTests):
         package = {'targets': [{'name': name, 'dependencies': []}
                               for name in (*guard['PRODUCTION_TARGETS'], 'JarvisTestHost')]}
         for area in guard['SOURCE_AREAS']:
-            (self.root / 'Sources' / area).mkdir(parents=True)
+            (self.root / area).mkdir(parents=True)
         target = {'name': 'SeparateTests', 'type': 'test', 'dependencies': []}
         package['targets'].append(target)
         with self.assertRaisesRegex(ValueError, 'SeparateTests.*does not link'):
@@ -602,12 +602,12 @@ class GuardTests(ScriptTests):
                     marker.unlink()
 
     def test_missing_source_cannot_pass_audio_guard(self):
-        for name in ("Sources", "Resources", "Tests/Support"):
+        for name in ("server/Sources", "frontend/macos/Sources", "frontend/macos/Resources", "Tests/Support"):
             shutil.copytree(REPOSITORY / name, self.root / name, dirs_exist_ok=True)
         shutil.copy2(REPOSITORY / "Package.swift", self.root / "Package.swift")
         baseline = self.run_script("check-audio-capture-config.sh")
         self.assertEqual(baseline.returncode, 0, baseline.stderr)
-        (self.root / "Sources/JarvisCore/Transcription/TranscriptionSession.swift").unlink()
+        (self.root / "server/Sources/JarvisCore/Transcription/TranscriptionSession.swift").unlink()
         result = self.run_script("check-audio-capture-config.sh")
         self.assertNotEqual(result.returncode, 0, result.stdout)
 
@@ -792,12 +792,12 @@ print('Test run with 1 test in 1 suite passed after 0.001 seconds.')
 
 class AppBundleTests(ScriptTests):
     def test_development_bundle_assembles_resources_and_keeps_independent_identity(self):
-        shutil.copytree(REPOSITORY / "Resources", self.root / "Resources")
+        shutil.copytree(REPOSITORY / "frontend/macos/Resources", self.root / "frontend/macos/Resources")
         artifacts = self.root / "artifacts"
         artifacts.mkdir()
         for name in ("JarvisApp", "JarvisReferenceHelper", "cliproxyapi"):
             self.executable(artifacts / name, "synthetic binary\n")
-        for name in ("Jarvis_JarvisApp.bundle", "Jarvis_JarvisCore.bundle", "ZIPFoundation_ZIPFoundation.bundle"):
+        for name in ("Jarvis_JarvisSession.bundle", "Jarvis_JarvisCore.bundle", "ZIPFoundation_ZIPFoundation.bundle"):
             (artifacts / name).mkdir()
             (artifacts / name / "PrivacyInfo.xcprivacy").write_text("synthetic resource")
         harness = artifacts / "Jarvis_JarvisScenarioHarness.bundle"
@@ -827,11 +827,11 @@ class AppBundleTests(ScriptTests):
         self.assertEqual(info["LSMinimumSystemVersion"], "15.0")
         self.assertTrue(info["JarvisDevelopmentBuild"])
         self.assertNotIn("SUFeedURL", info)
-        with (self.root / "Resources/Info.plist").open("rb") as stream: production = plistlib.load(stream)
+        with (self.root / "frontend/macos/Resources/Info.plist").open("rb") as stream: production = plistlib.load(stream)
         self.assertEqual(production["CFBundleIdentifier"], "com.jarvis.coach")
         self.assertIn("SUFeedURL", production)
         resources = bundle / "Contents/Resources"
-        for name in ("Jarvis.icns", "Jarvis_JarvisApp.bundle", "Jarvis_JarvisCore.bundle",
+        for name in ("Jarvis.icns", "Jarvis_JarvisSession.bundle", "Jarvis_JarvisCore.bundle",
                      "Jarvis_JarvisScenarioHarness.bundle/test-providers.json",
                      "ZIPFoundation_ZIPFoundation.bundle/PrivacyInfo.xcprivacy",
                      "ReferenceHelper/JarvisReferenceHelper"):
@@ -848,8 +848,8 @@ assemble_app "ReleaseFixture.app" "$SYNTHETIC_ARTIFACTS" release
         self.assertFalse((self.root / 'ReleaseFixture.app/Contents/Resources/Jarvis_JarvisScenarioHarness.bundle').exists())
 
     def test_appcast_uses_the_bundled_minimum_system_version(self):
-        shutil.copytree(REPOSITORY / "Resources", self.root / "Resources")
-        plist = self.root / "Resources/Info.plist"
+        shutil.copytree(REPOSITORY / "frontend/macos/Resources", self.root / "frontend/macos/Resources")
+        plist = self.root / "frontend/macos/Resources/Info.plist"
         with plist.open("rb") as stream: info = plistlib.load(stream)
         self.assertEqual(info["LSMinimumSystemVersion"], "15.0")
         self.environment["SYNTHETIC_PUBLIC_KEY"] = info["SUPublicEDKey"]

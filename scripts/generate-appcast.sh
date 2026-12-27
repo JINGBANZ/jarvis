@@ -34,7 +34,7 @@ if [[ ! -x "$SIGN_UPDATE" ]]; then
 fi
 
 plist_value() {
-  /usr/libexec/PlistBuddy -c "Print :$1" Resources/Info.plist
+  /usr/libexec/PlistBuddy -c "Print :$1" frontend/macos/Resources/Info.plist
 }
 VERSION="$(plist_value CFBundleVersion)"
 SHORT_VERSION="$(plist_value CFBundleShortVersionString)"
@@ -52,7 +52,7 @@ guard let raw = Data(base64Encoded: trimmed),
 print(key.publicKey.rawRepresentation.base64EncodedString())
 ')"
 if [[ "$DERIVED_PUBLIC_KEY" != "$(plist_value SUPublicEDKey)" ]]; then
-  echo "error: SPARKLE_ED_PRIVATE_KEY does not match SUPublicEDKey in Resources/Info.plist;" >&2
+  echo "error: SPARKLE_ED_PRIVATE_KEY does not match SUPublicEDKey in frontend/macos/Resources/Info.plist;" >&2
   echo "       publishing this feed would make every installed copy reject the update." >&2
   exit 1
 fi

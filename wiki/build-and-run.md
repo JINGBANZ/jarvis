@@ -29,7 +29,7 @@ This focuses older-OS coverage on framework and native behavior rather than repe
 Foundation suite. See [`ci.yml`](../.github/workflows/ci.yml) for the matrix, required-check wiring,
 and failure artifacts. Pixel assertions also need a consistent color space and scale because AppKit's
 offscreen images inherit the display's color profile. The normalization and diagnostic evidence live
-in [`coloredDashedArrowsRenderTheirStyle`](../Tests/JarvisOverlayTests/DiagramHintRenderingTests.swift).
+in [`coloredDashedArrowsRenderTheirStyle`](../frontend/macos/Tests/JarvisOverlayTests/DiagramHintRenderingTests.swift).
 
 Hosted source CI compiles Swift source and test targets together. The supervised test runner uses
 the resulting debug build through normal SwiftPM freshness checks. Bundle assembly uses a separate
@@ -49,6 +49,12 @@ are verified by recipe, architecture, and digest. PRs still run the tests and bu
 signed release packaging resolves its dependencies independently. Test results, session data, and
 credentials are outside the cache paths.
 
+- **Folder split:** `server/` holds the targets that need no microphone, screen, window, or OS permission, and
+  `frontend/macos/` holds the app. A `server/` target never depends on a `frontend/` target. The root
+  `Package.swift` builds both, because the app links the server libraries into its own process. Tests that
+  need both halves stay in the root `Tests/`.
+  `frontend/linux/` is outside that package: its `build.sh` builds `jarvis-server` from `server/Package.swift` and
+  starts a Python app around it. See [Server and frontends](./architecture.md#server-and-frontends).
 - **Library/executable split (load-bearing for testability):** `JarvisCore` holds the pure,
   deterministic logic behind protocols (config, transcript, the coach loop, …) and is unit-tested
   with mocks on **any** machine — no Mac UI, key, or permissions needed.
@@ -114,7 +120,8 @@ static XCFramework with `scripts/aec/package.py`. Command Line Tools suffice for
 The archive in `.build/aec/` includes exact upstream licenses and `provenance.json` with source pins,
 recipe/header hashes, compiler/SDK versions, and the library digest. Rebuilding is reproducible from
 these inputs; a changed compiler or recipe can produce different bytes and requires a new version.
-The public header and module map live beside the maintainer shim in `scripts/aec/`.
+The shim and its public header live in `server/Sources/CJarvisAEC/`, where the Linux backend compiles
+them against its distribution's library; the module map lives in `scripts/aec/`.
 
 Publish dependency assets under a dedicated `aec-v…` tag as a GitHub prerelease with
 `--latest=false`, using `gh release create` and its `--notes-file` option. The dependency release is
@@ -135,7 +142,7 @@ on physical Intel hardware use the same signed-app validation as Apple silicon.
 ## Packaging & signing — why permission grants persist
 
 `scripts/build-app.sh` assembles the executable into a hand-built `Jarvis Dev.app`. The production
-identity remains the source in `Resources/Info.plist`; the development script edits only the assembled
+identity remains the source in `frontend/macos/Resources/Info.plist`; the development script edits only the assembled
 copy, rewriting its name and bundle id, dropping its update feed, and stamping it as a development
 build so the menu's footer caption reads a red `Dev` rather than the release version the plist carries.
 Both bundle commands use [`assemble_app`](../scripts/lib/app-bundle.sh) for resources, frameworks,
@@ -177,8 +184,13 @@ directory as the app through
 app. It links system SQLite FTS5 and PDFKit; DOCX uses the exact pinned ZIPFoundation dependency
 with Foundation XML parsing. ZIPFoundation's privacy resource is copied beside the app's other
 resources, and its license is in `THIRD_PARTY_NOTICES.md`. No interpreter, model, dictionary,
-package installation, or runtime download is needed on the user's machine. The dedicated target is
+package installation, or runtime download is needed on the user's Mac. The dedicated target is
 the process boundary; shared domain values and admission policy remain Foundation-only in Core.
+
+On Linux, `server/Package.swift` builds the helper next to the server executable, against the
+distribution's SQLite and zlib. PDFs are read by poppler's `pdftotext`, a separate package; without it
+a PDF fails with `converter_missing` and every other format still works. The debug build carries the
+same test hooks, so `run-tests.py` below runs against it too.
 
 Production coaching uses `ReferenceRuntime` to connect Settings and filesystem changes to
 `ReferenceLibrary`, the helper-backed `DocumentSession`, and the app's Start/Stop/Quit ownership.
@@ -199,7 +211,7 @@ framed client and fixtures. Importing a test suite does not consume command-line
 Without an argument, the signed harness runs its complete suite, including REF01–REF07. A selector
 runs one References integration case plus app/helper Quit validation; `--quit-only` focuses on Quit.
 The case predicates live in
-[`ReferenceHarnessAppDelegate+PhaseFour.swift`](../Sources/JarvisApp/Testing/ReferenceHarnessAppDelegate+PhaseFour.swift).
+[`ReferenceHarnessAppDelegate+PhaseFour.swift`](../frontend/macos/Sources/JarvisApp/Testing/ReferenceHarnessAppDelegate+PhaseFour.swift).
 These deterministic checks cover admission, frozen access across Settings changes, watcher events,
 source deletion, independent read/search readiness, compaction, and cancellation.
 The separate spoken [H, P, and CACHE scenarios](./live-e2e-tests.md#scenarios) exercise real provider
@@ -243,7 +255,7 @@ result pin; any conflicting pin or index generation rolls back that entire trans
 reranking. Discarded candidates never acquire pins. Later pages use the pinned text after an edit,
 deletion, or helper restart. Unpinned access revalidates the source
 and cannot fall back to stale cached contents. Read pages use Unicode-scalar offsets; the protocol
-and result types are in `Sources/JarvisCore/References/`.
+and result types are in `server/Sources/JarvisCore/References/`.
 
 Reliable renames preserve the opaque document ID. An observed deletion and later re-addition creates
 a new ID. Without filesystem event history, a replacement at the same path between scans is treated
@@ -261,7 +273,9 @@ the limits and processor version live in `ReferenceConversionPool`, `ReferenceSo
 `ReferenceTextOutput`. DOCX preserves text traversal through paragraphs and interleaved tables; it
 does not reproduce Word layout. Image-only PDFs need OCR, which this reader does not implement.
 RSS sampling can overshoot its threshold and is not a hard OS memory limit. Workers exit when their
-owning helper disappears. Private staging is reclaimed after use or exclusive-owner restart.
+owning helper disappears. On Linux `pdftotext` itself takes the PDF worker's place, so the same limits
+cover it; `ReferencePDFText` starts it with a hard cap on its output and, since it cannot tell that the
+helper is gone, on its processor time. Private staging is reclaimed after use or exclusive-owner restart.
 Disk accounting includes SQLite/WAL and staging. `ReferenceStorageBudget` serializes conversion
 reservations with each bounded index write so indexing cannot spend reserved capacity. Cleanup
 preserves active pins and reports capacity failure rather than deleting them. Logical deletion and
@@ -396,7 +410,7 @@ the downloaded artifact.
 
 On each push to `main`, [`release.yml`](../.github/workflows/release.yml) lets release-please maintain
 a standing Release PR from conventional commits. Its only changes are the CHANGELOG, release manifest,
-and both version keys in `Resources/Info.plist`; see `release-please-config.json`.
+and both version keys in `frontend/macos/Resources/Info.plist`; see `release-please-config.json`.
 Approve **workflows to run** on the bot PR when GitHub requests it. After all three source Gate jobs
 pass, release CI dispatches [`release-ready.yml`](../.github/workflows/release-ready.yml) on `main`
 and links the returned run in its job summary. A rejected dispatch fails the required `test` check.
@@ -577,7 +591,7 @@ runtime). It also sidesteps the `file://` `fetch()` restriction that forced the 
   `brain-traffic.jsonl` for redacted wire evidence. Past runs can be browsed and the history cleared
   from the viewer. Retention runs asynchronously after Start and protects current and still-closing sessions;
   `SessionArtifacts` owns the retained count.
-- [`SessionDirectoryID`](../Sources/JarvisCore/Diagnostics/SessionDirectoryID.swift) puts the release
+- [`SessionDirectoryID`](../server/Sources/JarvisCore/Diagnostics/SessionDirectoryID.swift) puts the release
   version or development identity in the session directory name, beside its timestamp and random
   suffix. Start only constructs that name in memory and creates its usual session directory; there
   is no separate version-file write or version-dependent failure gate. Timestamp-only historical
@@ -587,7 +601,7 @@ runtime). It also sidesteps the `file://` `fetch()` restriction that forced the 
   through the [shared evidence worker](./session-audit.md), which owns persistence and Console
   emission. `ActivityLog` is the in-memory projection, and `jlog` is diagnostic admission. Files
   use the base selected by
-  [`SessionStore.baseDirectory`](../Sources/JarvisCore/Diagnostics/SessionStore.swift): development
+  [`SessionStore.baseDirectory`](../server/Sources/JarvisCore/Diagnostics/SessionStore.swift): development
   history belongs to the checkout containing the running bundle, while releases use per-user app
   storage. The bundle location gives each worktree its own history and evaluation source, independent
   of the working directory or whether launch comes from the build script, Finder, Dock, or `open`.
@@ -622,7 +636,7 @@ runtime). It also sidesteps the `file://` `fetch()` restriction that forced the 
   containing `Jarvis Dev.app`, including when opened directly. The development bundle is expected to
   remain in its checkout; resolving it does not probe for or discover a relocated checkout. Release
   builds read the selected session's version from its directory name and ask
-  [`ReleaseSourceStore`](../Sources/JarvisEvaluation/ReleaseSourceStore.swift) for that public tagged
+  [`ReleaseSourceStore`](../server/Sources/JarvisEvaluation/ReleaseSourceStore.swift) for that public tagged
   source, downloaded fresh for that one evaluation and discarded when the run ends. Nothing is cached
   between runs: the agent CLI needs the network anyway, so a cache could never rescue an offline
   evaluation. The store falls back to the running release only when the session records no version or

@@ -6,7 +6,7 @@ source scripts/lib/guard.sh
 # Any AppKit call that can reveal Jarvis needs a reviewed exception marker on the same line.
 pattern='NSAlert\(|(NSApp|NSApplication\.shared)\.(activate|setActivationPolicy)|makeKeyAndOrderFront|\.makeKey\(|orderFrontRegardless|\.orderFront\(|beginSheet\(|\.show\(relativeTo:|NSWorkspace\.shared\.open|NSSound|AudioServicesPlaySystemSound|requestUserAttention|UNUserNotification|NSUserNotification|\.runModal\(|\.popUp\('
 
-matches="$(guard_scan -RInE "$pattern" Sources/JarvisApp Sources/JarvisOverlay Sources/JarvisScreenCapture)"
+matches="$(guard_scan -RInE "$pattern" frontend/macos/Sources/JarvisApp frontend/macos/Sources/JarvisOverlay frontend/macos/Sources/JarvisScreenCapture)"
 violations="$(printf '%s' "$matches" | guard_scan -v 'ghost-mode-allowed')"
 if [ -n "$violations" ]; then
     echo "Ghost-mode presentation APIs require an inline ghost-mode-allowed exception:" >&2
@@ -17,6 +17,6 @@ fi
 # Native tooltips have separate AppKit windows outside the protected parent window.
 guard_forbid "Settings/Activity help must stay inline or use accessibility help, outside native tooltip windows:" \
     -RInE '\.toolTip[[:space:]]*=|^[[:space:]]*toolTip[[:space:]]*=|(^|[^[:alnum:]_])(setToolTip|addToolTip)[[:space:]]*\(' \
-    Sources/JarvisApp/Settings Sources/JarvisApp/Viewer
+    frontend/macos/Sources/JarvisApp/Settings frontend/macos/Sources/JarvisApp/Viewer
 
 echo "Ghost-mode presentation API guard passed."

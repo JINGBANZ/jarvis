@@ -35,7 +35,32 @@ flowchart TD
 - **随手可见的建议：** 在屏幕浮层中查看简短提示，无需离开当前对话。
 - **陪你梳理思路：** 从行为面试到系统设计和编程问题，在思考的过程中提供一点指引。
 
-## 开发者快速开始
+## 两个应用，一个服务端
+
+Jarvis 可以在 macOS 和 Linux 上使用。每个系统有自己的应用，两者共用同一套服务端代码。
+
+```mermaid
+flowchart TD
+    mac["macOS 应用<br/>frontend/macos, Swift"]
+    linux["Linux 应用<br/>frontend/linux, Python"]
+    windows["Windows 应用<br/>还没有人开始做"]
+    server["服务端<br/>server/, Swift"]
+    ai["AI 服务<br/>OpenAI、Gemini 等"]
+    mac -->|"内置"| server
+    linux -->|"本机 HTTP"| server
+    windows -.->|"欢迎提交 PR"| server
+    server --> ai
+```
+
+应用负责录音、截屏和显示提示。服务端负责理解对话、请求 AI，并保存设置和历史会话。
+
+- **Linux 版目前是开发者版本。** 需要自己构建，也不会自动更新。共享整个屏幕时，别人能看到提示，请只共享单个窗口。
+- **想在 Windows 上用 Jarvis？** 欢迎提交 PR，[贡献指南](./CONTRIBUTING.md#adding-an-app-for-another-system)里写了从哪里开始。
+- **以后可能还会调整。** 应用和服务端刚刚拆分。
+
+## 安装与运行
+
+### macOS
 
 需要 Apple 芯片或 Intel Mac、macOS 15 或更高版本、Swift 6、Python 3 和 macOS
 [命令行工具](./wiki/build-and-run.md#toolchain)，并保持 macOS 图形会话登录。
@@ -47,6 +72,20 @@ cd jarvis
 ```
 
 签名、权限和故障排查说明请参阅[构建与运行](./wiki/build-and-run.md)。
+
+### Linux
+
+已在 Debian 13（Xfce）上测试。需要 X11 会话，不支持 Wayland。
+
+```bash
+git clone https://github.com/JINGBANZ/jarvis.git
+cd jarvis
+install -m 600 .env.example .env   # 然后把 OpenAI 密钥写进 .env
+./frontend/linux/build.sh --run
+```
+
+缺少软件包时，脚本会显示安装命令。也可以不用 `.env`，直接在应用里保存密钥。快捷键见
+[Linux 说明](./frontend/linux/README.md)。
 
 ## 社区
 

@@ -1,0 +1,4 @@
+module CStatx [system] {
+    header "statx.h"
+    export *
+}

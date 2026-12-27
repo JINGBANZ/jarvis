@@ -1,0 +1,256 @@
+import AppKit
+import JarvisCore
+import JarvisSession
+
+@MainActor
+final class APIKeyControls: NSObject {
+    private let credential: Credential
+    private let store: FileSecretStore
+    private let onKeySaved: (Credential, String) -> Void
+
+    private var view: NSView?
+    private var keyRow: SettingsRowView?
+    private var onHeightChanged: ((CGFloat) -> Void)?
+    private var editing = false
+    private var actionButton: NSButton?
+    private var field: NSSecureTextField?
+    private var saveButton: NSButton?
+    private var cancelButton: NSButton?
+    private var errorLabel: NSTextField?
+    private var verdictLabel: NSTextField?
+    /// `nil` means nothing was checked in this window, not that the key is fine.
+    private var verdict: Verdict?
+    private var verdictTask: Task<Void, Never>?
+
+    private enum Verdict {
+        case checking(String)
+        case answered(CredentialCheck.Verdict, text: String)
+
+        var text: String {
+            switch self {
+            case .checking(let text): text
+            case .answered(_, let text): text
+            }
+        }
+
+        @MainActor var color: NSColor {
+            switch self {
+            case .checking: SettingsTheme.mutedText
+            case .answered(.accepted, _): SettingsTheme.teal
+            case .answered(.rejected, _), .answered(.inconclusive, _): SettingsTheme.amber
+            }
+        }
+    }
+
+    private static let editorHeight: CGFloat = 64
+
+    var preferredHeight: CGFloat {
+        SettingsStyle.rowHeight + (editing ? Self.editorHeight : 0)
+            + (verdict != nil ? SettingsStyle.rowHeight : 0)
+    }
+
+    var hasSavedKey: Bool { store.apiKey(for: credential) != nil }
+
+    init(credential: Credential, store: FileSecretStore, onKeySaved: @escaping (Credential, String) -> Void) {
+        self.credential = credential
+        self.store = store
+        self.onKeySaved = onKeySaved
+    }
+
+    func makeView(showsSeparator: Bool, onHeightChanged: @escaping (CGFloat) -> Void) -> NSView {
+        editing = false
+        self.onHeightChanged = onHeightChanged
+
+        let content = NSView(frame: NSRect(x: 0, y: 0, width: 712, height: preferredHeight))
+        content.identifier = NSUserInterfaceItemIdentifier("\(credential.rawValue)-row")
+        view = content
+
+        let action = NSButton(
+            title: hasSavedKey ? "Edit" : "Add API key",
+            target: self,
+            action: #selector(editTapped))
+        action.bezelStyle = .rounded
+        action.identifier = NSUserInterfaceItemIdentifier("\(credential.rawValue)-action")
+        self.actionButton = action
+
+        let controls = NSView()
+        action.translatesAutoresizingMaskIntoConstraints = false
+        controls.addSubview(action)
+        NSLayoutConstraint.activate([
+            action.leadingAnchor.constraint(greaterThanOrEqualTo: controls.leadingAnchor),
+            action.trailingAnchor.constraint(equalTo: controls.trailingAnchor),
+            action.centerYAnchor.constraint(equalTo: controls.centerYAnchor),
+        ])
+        let row = SettingsRowView(
+            title: credential.vendorName,
+            detail: "",
+            controlView: controls,
+            controlSize: NSSize(width: 220, height: 32),
+            showsSeparator: showsSeparator)
+        content.addSubview(row)
+        keyRow = row
+
+        let field = NSSecureTextField()
+        field.placeholderString = credential.placeholderHint
+        field.setAccessibilityLabel("\(credential.displayName) API key")
+        field.identifier = NSUserInterfaceItemIdentifier("\(credential.rawValue)-key-field")
+        content.addSubview(field)
+        self.field = field
+
+        let cancel = NSButton(title: "Cancel", target: self, action: #selector(cancelTapped))
+        cancel.bezelStyle = .rounded
+        cancel.keyEquivalent = "\u{1b}"
+        content.addSubview(cancel)
+        cancelButton = cancel
+
+        let save = NSButton(title: "Save", target: self, action: #selector(saveTapped))
+        save.bezelStyle = .rounded
+        save.keyEquivalent = "\r"
+        content.addSubview(save)
+        saveButton = save
+
+        let error = NSTextField(labelWithString: "")
+        error.textColor = SettingsTheme.amber
+        error.identifier = NSUserInterfaceItemIdentifier("\(credential.rawValue)-key-error")
+        content.addSubview(error)
+        errorLabel = error
+
+        let verdictLabel = NSTextField(labelWithString: "")
+        verdictLabel.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
+        verdictLabel.lineBreakMode = .byTruncatingTail
+        verdictLabel.identifier = NSUserInterfaceItemIdentifier("\(credential.rawValue)-key-verdict")
+        content.addSubview(verdictLabel)
+        self.verdictLabel = verdictLabel
+
+        applyState()
+        return content
+    }
+
+    func windowWillClose() {
+        verdictTask?.cancel()
+        verdictTask = nil
+        // This object is reused on the next open, where a leftover checking state would have no
+        // task behind it. An answered verdict still describes the saved key, so it stays.
+        if case .checking = verdict { verdict = nil }
+    }
+
+    func layout(in frame: NSRect) {
+        guard let content = view else { return }
+        content.frame = frame
+        let verdictOffset = verdict != nil ? SettingsStyle.rowHeight : 0
+        let editorOffset = (editing ? Self.editorHeight : 0) + verdictOffset
+        keyRow?.frame = NSRect(
+            x: 0,
+            y: editorOffset,
+            width: content.bounds.width,
+            height: SettingsStyle.rowHeight)
+        if verdict != nil {
+            verdictLabel?.frame = NSRect(
+                x: SettingsStyle.rowHorizontalInset,
+                y: (SettingsStyle.rowHeight - 18) / 2,
+                width: max(160, content.bounds.width - SettingsStyle.rowHorizontalInset * 2),
+                height: 18)
+        }
+
+        guard editing else { return }
+        let buttonWidth: CGFloat = 82
+        let buttonSpacing: CGFloat = 8
+        let trailing = SettingsStyle.rowHorizontalInset
+        let fieldWidth = min(310, max(170, content.bounds.width * 0.44))
+        field?.frame = NSRect(
+            x: SettingsStyle.rowHorizontalInset,
+            y: verdictOffset + 28,
+            width: fieldWidth,
+            height: 26)
+        cancelButton?.frame = NSRect(
+            x: content.bounds.width - trailing - buttonWidth * 2 - buttonSpacing,
+            y: verdictOffset + 25,
+            width: buttonWidth,
+            height: 32)
+        saveButton?.frame = NSRect(
+            x: content.bounds.width - trailing - buttonWidth,
+            y: verdictOffset + 25,
+            width: buttonWidth,
+            height: 32)
+        errorLabel?.frame = NSRect(
+            x: SettingsStyle.rowHorizontalInset,
+            y: verdictOffset + 5,
+            width: max(160, content.bounds.width - SettingsStyle.rowHorizontalInset * 2),
+            height: 18)
+    }
+
+    private func applyState() {
+        let detail = NSMutableAttributedString(
+            string: hasSavedKey ? "Saved" : "Not saved",
+            attributes: [
+                .font: NSFont.systemFont(ofSize: 11.5),
+                .foregroundColor: hasSavedKey ? SettingsTheme.teal : SettingsTheme.mutedText,
+            ])
+        detail.append(NSAttributedString(string: " · \(credential.roles)", attributes: [
+            .font: NSFont.systemFont(ofSize: 11.5), .foregroundColor: SettingsTheme.mutedText,
+        ]))
+        keyRow?.setDetail(detail)
+        actionButton?.isHidden = editing
+        actionButton?.title = hasSavedKey ? "Edit" : "Add API key"
+        field?.isHidden = !editing
+        saveButton?.isHidden = !editing
+        cancelButton?.isHidden = !editing
+        errorLabel?.isHidden = !editing
+        verdictLabel?.isHidden = verdict == nil
+        verdictLabel?.stringValue = verdict?.text ?? ""
+        verdictLabel?.textColor = verdict?.color ?? SettingsTheme.mutedText
+        if let view {
+            var frame = view.frame
+            frame.size.height = preferredHeight
+            layout(in: frame)
+        }
+        onHeightChanged?(preferredHeight)
+    }
+
+    @objc private func editTapped() {
+        editing = true
+        errorLabel?.stringValue = ""
+        field?.stringValue = ""
+        verdictTask?.cancel()
+        verdictTask = nil
+        verdict = nil
+        applyState()
+        field?.window?.makeFirstResponder(field)
+    }
+
+    @objc private func cancelTapped() {
+        editing = false
+        errorLabel?.stringValue = ""
+        field?.stringValue = ""
+        applyState()
+    }
+
+    @objc private func saveTapped() {
+        let token = (field?.stringValue ?? "")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !token.isEmpty else {
+            errorLabel?.stringValue = "Enter a key first."
+            return
+        }
+        guard store.setApiKey(token, for: credential) else {
+            errorLabel?.stringValue = "Couldn’t save the key."
+            return
+        }
+        onKeySaved(credential, token)
+        editing = false
+        field?.stringValue = ""
+        errorLabel?.stringValue = ""
+        // The check only reports on the already saved key, so a slow or failed check never blocks
+        // it.
+        verdict = .checking("Checking the key with \(credential.vendorName)…")
+        applyState()
+        verdictTask?.cancel()
+        verdictTask = Task { [weak self, credential] in
+            let result = await CredentialVerifier().check(credential, key: token)
+            guard let self, !Task.isCancelled else { return }
+            self.verdict = .answered(
+                result, text: CredentialCheck.statusText(result, for: credential))
+            self.applyState()
+        }
+    }
+}

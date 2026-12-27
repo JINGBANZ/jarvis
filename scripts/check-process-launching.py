@@ -6,15 +6,19 @@ import re
 import subprocess
 
 
-PRODUCTION_TARGETS = ('JarvisCore', 'JarvisBrainProviders', 'JarvisScreenCapture',
+PRODUCTION_TARGETS = ('JarvisCore', 'JarvisBrainProviders', 'JarvisSession', 'JarvisScreenCapture',
                       'JarvisEvaluation', 'JarvisProcess', 'JarvisOverlay')
-SOURCE_AREAS = (*PRODUCTION_TARGETS, 'JarvisReferenceHelper',
-                'JarvisApp/Capture', 'JarvisApp/References')
+SOURCE_ROOTS = ('server/Sources', 'frontend/macos/Sources')
+SOURCE_AREAS = ('server/Sources/JarvisCore', 'server/Sources/JarvisBrainProviders',
+                'server/Sources/JarvisEvaluation', 'server/Sources/JarvisProcess',
+                'server/Sources/JarvisReferenceHelper', 'server/Sources/JarvisSession',
+                'frontend/macos/Sources/JarvisScreenCapture', 'frontend/macos/Sources/JarvisOverlay',
+                'frontend/macos/Sources/JarvisApp/Capture')
 HARNESS_PREFIXES = ('LiveE2E', 'CoachingReplay', 'EvaluationSuite', 'Intervention',
                     'VisibleEvaluation', 'SignedAppEvaluation')
 HARNESS_TYPES = {'AudioTimeline', 'ReplayAttemptAudit', 'ReplayClock',
                  'ReplayMilestoneBrain', 'ReplayOverlay', 'ReplayScreen'}
-BOOTSTRAP = Path('Sources/JarvisReferenceHelper/ReferenceHelperProcessComposition.swift')
+BOOTSTRAP = Path('server/Sources/JarvisReferenceHelper/ReferenceHelperProcessComposition.swift')
 
 
 def check_boundary(root, package):
@@ -58,7 +62,7 @@ def check_boundary(root, package):
         raise ValueError('JarvisTestProcesses may depend only on JarvisProcess')
     forbidden = re.compile(r'\b(?:JarvisTestProcesses|JarvisScenarioHarness|JarvisTestDisplay|OverlayTestDisplay|TestWindowPlacement|TestDisplayPanel|TestCommandOwnership|JARVIS_TEST_\w*)\b')
     for area in SOURCE_AREAS:
-        directory = root / 'Sources' / area
+        directory = root / area
         if not directory.is_dir():
             raise ValueError('Missing production source area: ' + area)
         for path in directory.rglob('*.swift'):
@@ -66,7 +70,7 @@ def check_boundary(root, package):
                               or path.stem in HARNESS_TYPES
                               or any(part in ('Suites', 'LiveE2E')
                                      for part in path.relative_to(directory).parts))
-            if area in PRODUCTION_TARGETS and harness_source:
+            if directory.name in PRODUCTION_TARGETS and harness_source:
                 raise ValueError(f'{path.relative_to(root)}: scenario harness implementation in product sources')
             if path.relative_to(root) == BOOTSTRAP:
                 continue
@@ -74,12 +78,12 @@ def check_boundary(root, package):
                 if forbidden.search(line):
                     raise ValueError(f'{path.relative_to(root)}:{number}: test ownership in production logic')
 
-    process_root = root / 'Tests/Support/ProcessOwnership'
+    process_root = root / 'server/Tests/Support/ProcessOwnership'
     for path in process_root.rglob('*.swift'):
         if re.search(r'\b(?:JarvisCore|JarvisBrainProviders|JarvisEvaluation|JarvisScenarioHarness)\b', path.read_text()):
             raise ValueError(f'{path.relative_to(root)}: process ownership must remain independent of coaching and evaluation')
 
-    for path in (root / 'Sources').rglob('*.swift'):
+    for path in (path for sources in SOURCE_ROOTS for path in (root / sources).rglob('*.swift')):
         if re.search(r'\b(?:ReleaseReadiness\w*|JARVIS_READINESS_\w*)\b|'
                      r'(?:probe-release-ui|prepare-release-ui-account)\.py', path.read_text()):
             raise ValueError(f'{path.relative_to(root)}: release UI checks must remain external to the product')

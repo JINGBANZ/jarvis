@@ -17,13 +17,13 @@ Start with [README.md](README.md) for the file map, local preview, deployment, a
 
 ## Match Jarvis Settings
 
-- Use the app's [Settings theme](../Sources/JarvisApp/Settings/SettingsTheme.swift) and
-  [spacing and shape tokens](../Sources/JarvisApp/Settings/SettingsStyle.swift) as the visual
+- Use the app's [Settings theme](../frontend/macos/Sources/JarvisApp/Settings/SettingsTheme.swift) and
+  [spacing and shape tokens](../frontend/macos/Sources/JarvisApp/Settings/SettingsStyle.swift) as the visual
   reference: purple structure, teal accents, a soft radial backdrop, and rounded controls.
 - Keep colors in the existing CSS variables, with system light and dark appearances. Preserve
   the deeper light-mode `--purple-ink` for readable small text; check contrast across the gradient,
   not just against white. The robot SVG has its own appearance-aware palette.
-- Adapt the existing [robot geometry](../Sources/JarvisApp/Settings/Home/RobotHeadView+Geometry.swift)
+- Adapt the existing [robot geometry](../frontend/macos/Sources/JarvisApp/Settings/Home/RobotHeadView+Geometry.swift)
   when changing the illustration. Favor the existing system fonts, CSS, and local SVG assets.
 - Preserve responsive layouts, semantic HTML, keyboard focus, and the skip link. Any added motion
   must respect reduced-motion preferences.

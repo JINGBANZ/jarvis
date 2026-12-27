@@ -35,6 +35,12 @@ document cache and provider-data boundary are defined under [References data](#r
 Packaging and its signed integration harness are in
 [build-and-run.md](./build-and-run.md#references-helper-packaging-and-integration-checks).
 
+On Linux the app and the server are two processes. `jarvis-server` listens on `127.0.0.1` only, on a
+port the OS picks, and answers only requests with a token. It makes a new token at every start and
+gives it to the app that started it ([API.md](../server/API.md#finding-the-server)), so a web page or
+another user's program can't use it. There are no TCC prompts: on X11, any program of the signed-in
+user can record the screen and the microphone.
+
 ## References data
 
 Selected source files remain authoritative, stay where the user selected them, and are never edited
@@ -89,7 +95,7 @@ describes. Credential-scan results belong in their audit evidence.
 ### 1. App Sandbox — future design boundary
 
 App Sandbox is off in both development and release builds. The current entitlements are defined in
-[`Resources/Jarvis.entitlements`](../Resources/Jarvis.entitlements); the hardened-runtime microphone
+[`frontend/macos/Resources/Jarvis.entitlements`](../frontend/macos/Resources/Jarvis.entitlements); the hardened-runtime microphone
 entitlement is separate from App Sandbox and does not confine filesystem access.
 
 Enabling App Sandbox requires explicit design work for bundled helpers, selected reference files,
@@ -117,7 +123,10 @@ The OpenAI, Gemini, and Deepgram API keys live in **owner-only files**
 (`~/Library/Application Support/Jarvis/openai-api-key`, `gemini-api-key`, and `deepgram-api-key`, mode
 `0600` in a `0700` directory), entered through Settings → Connections, with `OPENAI_API_KEY`,
 `GEMINI_API_KEY`, and `DEEPGRAM_API_KEY` as
-headless fallbacks. They are never committed, never logged.
+headless fallbacks. They are never committed, never logged. On Linux the files are in
+`~/.local/share/Jarvis/`, with the same names and modes. For development there, a `.env` file in the
+repository can set the three variables: Git ignores it, and `frontend/linux/build.sh --run` reads it
+and makes it owner-only.
 
 We deliberately **don't** use the macOS Keychain. macOS keys Keychain access to a per-build code
 *partition* — for a self-signed app with no Apple Team ID, that partition is the binary's `cdhash`,
@@ -277,7 +286,7 @@ directory also holds its derived `eval-transcript.txt`, `eval-report.md`, and br
 `jarvis-activity.jsonl` is not copied or prefiltered into another prompt artifact. Every
 launch writes this record as the default session-review affordance. The files go to a per-session
 directory under the build-specific base defined by
-[`SessionStore.baseDirectory`](../Sources/JarvisCore/Diagnostics/SessionStore.swift), following the
+[`SessionStore.baseDirectory`](../server/Sources/JarvisCore/Diagnostics/SessionStore.swift), following the
 [history isolation contract](./build-and-run.md#the-live-activity-viewer), at **`0600`**
 owner-only permissions inside a **`0700`** dir, **fresh each session**, and **never `/tmp`**
 (world-readable, shared across user accounts). Retention runs asynchronously after Start;
@@ -286,11 +295,11 @@ viewer's Clear history also preserves protected sessions. So the persisted recor
 readable by this user account and by nothing else. See [build-and-run.md](./build-and-run.md).
 
 Build identity lives in the session directory name, with its validation defined by
-[`SessionDirectoryID`](../Sources/JarvisCore/Diagnostics/SessionDirectoryID.swift).
+[`SessionDirectoryID`](../server/Sources/JarvisCore/Diagnostics/SessionDirectoryID.swift).
 Evaluation downloads public repository source into an owner-only per-user temporary directory for
 one run and removes it when that run ends. Nothing persists between evaluations, and session-derived
 data is never copied into that tree, so private evidence and public source stay separate.
-[`ReleaseSourceStore`](../Sources/JarvisEvaluation/ReleaseSourceStore.swift) owns the exact path and
+[`ReleaseSourceStore`](../server/Sources/JarvisEvaluation/ReleaseSourceStore.swift) owns the exact path and
 permissions; [build-and-run.md](./build-and-run.md#the-live-activity-viewer) defines source selection
 and mismatch disclosure. Version text is validated before it reaches a path or download URL, and a
 failed, cancelled, or incomplete extraction takes its directory with it.

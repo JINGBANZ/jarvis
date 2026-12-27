@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Regenerate the committed Sources/JarvisApp/Resources/SileroVAD.mlmodelc. Run only when bumping Silero.
+# Regenerate the committed server/Sources/JarvisSession/Resources/SileroVAD.mlmodelc. Run only when bumping Silero,
+# and then update the weight offsets in server/Sources/JarvisSession/Audio/SileroModel+Portable.swift.
 # Prereqs: python3.11 (brew install python@3.11)
 #
 # torch is pinned because newer releases break the coremltools conversion. The converter's ONNX
@@ -14,7 +15,7 @@ NUMPY_VERSION="2.4.6"           # it feeds the parity comparison
 PYTHON_BIN="${PYTHON_BIN:-python3.11}"
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-OUT_MODEL="$REPO_ROOT/Sources/JarvisApp/Resources/SileroVAD.mlmodelc"
+OUT_MODEL="$REPO_ROOT/server/Sources/JarvisSession/Resources/SileroVAD.mlmodelc"
 CONVERTER="$REPO_ROOT/scripts/vad/convert_silero.py"
 
 WORK="${VAD_WORK:-/tmp/jarvis-vad-build}"

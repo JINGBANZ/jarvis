@@ -29,9 +29,9 @@ hidden signed Jarvis Dev.app ─ lifecycle + capture observations ─► determi
 The app-side runner is the experiment. The Foundation-only scorer is the referee: it receives the
 known phrase, ordered lifecycle events, timestamps, and content-free capture counters, then always
 produces the same result for the same input. Keeping that calculation in
-[`Sources/JarvisCore/Benchmark/`](../Sources/JarvisCore/Benchmark/) makes it unit-testable without
+[`server/Sources/JarvisCore/Benchmark/`](../server/Sources/JarvisCore/Benchmark/) makes it unit-testable without
 macOS permissions, audio hardware, or a provider connection. Capture, playback, and provider wiring
-stay in [`Sources/JarvisApp/Benchmark/`](../Sources/JarvisApp/Benchmark/).
+stay in [`frontend/macos/Sources/JarvisApp/Benchmark/`](../frontend/macos/Sources/JarvisApp/Benchmark/).
 
 This is separate from session auditing:
 
@@ -50,11 +50,11 @@ benchmark-owned and does not participate in coaching or completed-session evalua
 ## Isolation From Normal Use
 
 The normal app constructs transcription sessions without benchmark instrumentation. Its
-[`TranscriptionSession`](../Sources/JarvisCore/Transcription/TranscriptionSession.swift) contract and
+[`TranscriptionSession`](../server/Sources/JarvisCore/Transcription/TranscriptionSession.swift) contract and
 `AppDelegate` and `SessionComposition` wiring expose no benchmark callback or transport-fault capability. Only
-[`TranscriptionBenchmarkRunner`](../Sources/JarvisApp/Benchmark/TranscriptionBenchmarkRunner.swift)
+[`TranscriptionBenchmarkRunner`](../frontend/macos/Sources/JarvisApp/Benchmark/TranscriptionBenchmarkRunner.swift)
 supplies the optional
-[`TranscriptionBenchmarkInstrumentation`](../Sources/JarvisCore/Benchmark/TranscriptionBenchmarkInstrumentation.swift)
+[`TranscriptionBenchmarkInstrumentation`](../server/Sources/JarvisCore/Benchmark/TranscriptionBenchmarkInstrumentation.swift)
 bundle.
 
 When that bundle is absent:
@@ -107,7 +107,7 @@ different input. The process tap includes only Jarvis's synthetic playback proce
 desktop audio is outside the capture and the microphone is never opened.
 
 The matrix in
-[`TranscriptionBenchmark.standardArms`](../Sources/JarvisCore/Benchmark/TranscriptionBenchmark.swift)
+[`TranscriptionBenchmark.standardArms`](../server/Sources/JarvisCore/Benchmark/TranscriptionBenchmark.swift)
 covers every remote target from `TranscriptionTarget.remoteTargets`, including OpenAI and Gemini,
 with the matching language profile, plus Apple Speech with one locale at a time. Capture converts
 into each target's declared wire sample rate rather than assuming one provider's rate. Standard mode requires every selected arm to finish every requested
@@ -150,7 +150,7 @@ standard matrix cannot see that, because each repetition opens a fresh session, 
 stops. Turns mode closes the gap by speaking twice on one connection.
 
 Each arm in
-[`TranscriptionBenchmark.turnArms`](../Sources/JarvisCore/Benchmark/TranscriptionBenchmark.swift)
+[`TranscriptionBenchmark.turnArms`](../server/Sources/JarvisCore/Benchmark/TranscriptionBenchmark.swift)
 runs English and bilingual sessions on every remote target, plus an English session on Apple
 Speech in `en_US`. Each session plays two different phrases separated by the same endpoint silence
 the standard matrix uses. The mode waits for each turn's finalized stream to settle before the next turn
@@ -193,9 +193,9 @@ continuous capture points toward recognition quality, while a capture sequence g
 path itself was incomplete and the provider comparison is not trustworthy.
 
 The scoring contract lives in
-[`TranscriptionBenchmark.evaluate`](../Sources/JarvisCore/Benchmark/TranscriptionBenchmark+Evaluation.swift)
+[`TranscriptionBenchmark.evaluate`](../server/Sources/JarvisCore/Benchmark/TranscriptionBenchmark+Evaluation.swift)
 and the machine-readable result types live in
-[`TranscriptionBenchmark+Report.swift`](../Sources/JarvisCore/Benchmark/TranscriptionBenchmark+Report.swift).
+[`TranscriptionBenchmark+Report.swift`](../server/Sources/JarvisCore/Benchmark/TranscriptionBenchmark+Report.swift).
 The wiki explains what the signals mean; source remains authoritative for exact fields and acceptance
 conditions.
 
@@ -216,7 +216,7 @@ and replay behavior, not a test of macOS network-outage detection.
 
 Each run writes owner-only `summary.json`, `jarvis-debug.log`, progress state, and any typed failure
 under `.jarvis/transcription-benchmarks/<run>/`. The run store retains only the bounded number owned by
-[`TranscriptionBenchmark.retainedRunCount`](../Sources/JarvisCore/Benchmark/TranscriptionBenchmark.swift).
+[`TranscriptionBenchmark.retainedRunCount`](../server/Sources/JarvisCore/Benchmark/TranscriptionBenchmark.swift).
 Generated fixture audio lives temporarily inside that run directory and is removed at exit. Captured
 PCM is never persisted. A fixture-cleanup failure is a run failure and prevents the launcher from
 publishing a success marker.
