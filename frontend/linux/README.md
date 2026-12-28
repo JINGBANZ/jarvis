@@ -5,23 +5,13 @@ of the screen when asked, and shows the overlay, the settings and past sessions.
 removal, transcription, coaching, keys and history, is in [`server/`](../../server), which it starts itself and
 reaches only through [`server/API.md`](../../server/API.md).
 
-```sh
-./build.sh --run        # build and start it
-./build.sh --install    # build it and add it to the applications menu
-```
-
-The script lists any missing packages and the command that installs them. The first build takes several minutes.
-
-You can save your API key in the app. If you work on the code, you can put it in a `.env` file in the main folder
-instead, which `--run` reads: `install -m 600 .env.example .env`. To spend little while you test, pick **GPT-6 Luna**
-under Brain and **GPT Transcribe** under Transcription. They are the cheapest OpenAI models in the list.
+[SETUP.md](../../SETUP.md#linux) shows how to build, start and install it, and what goes in `.env`.
 
 ## Using it
 
-The settings open on the first start. Save an API key under **Connections** and press **Start Jarvis**. A ChatGPT or
-Claude subscription can do the thinking, but transcription always needs a key. Afterwards everything is in the tray
-menu. On a desktop without a tray, starting Jarvis a second time opens the settings again, which also lead to past
-sessions and **Quit**.
+Everything is in the tray menu. The settings open by themselves only when an API key is missing. Save one under
+**Connections** and press **Start Jarvis**. On a desktop without a tray, starting Jarvis a second time opens the
+settings, which also lead to past sessions and **Quit**.
 
 | Shortcut | |
 |---|---|
@@ -52,4 +42,5 @@ Drag the box to move it and its edges to resize it. It never takes the keyboard 
 | `settings.py`, `history.py`, `tray.py` | The other windows and the tray icon |
 | `config.py` | What only this app remembers, in `~/.config/jarvis/linux.json` |
 
-Run the tests with `python3 -m unittest` in this folder. `JARVIS_SERVER=<path>` starts another build of the server.
+[CONTRIBUTING.md](../../CONTRIBUTING.md#working-on-the-linux-app) shows how to run the tests, and how to run Jarvis
+without a key or with another build of the server.

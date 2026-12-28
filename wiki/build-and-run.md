@@ -457,8 +457,9 @@ because tags created with `GITHUB_TOKEN` do not start another workflow.
 `DMGBUILD_PYTHON`; notarization also needs the one-time
 `xcrun notarytool store-credentials jarvis-notary …` setup. Distributed builds require macOS 15 or
 later and run natively on Apple silicon and Intel. Packaging resolves the pinned universal AEC
-dependency, compiles both app architectures, then validates the assembled bundle before signing. The README owns the user
-installation steps; provider credentials remain user-supplied in Settings.
+dependency, compiles both app architectures, then validates the assembled bundle before signing.
+[SETUP.md](../SETUP.md) owns the user installation steps, and the README keeps the short version; provider
+credentials remain user-supplied in Settings.
 
 ## In-app updates — Sparkle over the release feed
 

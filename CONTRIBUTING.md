@@ -42,8 +42,30 @@ raw `swift test` to get around a refusal. Include the error when reporting a set
 
 ## Working on the Linux app
 
-[Setup](./README.md#linux) shows how to build and start it. Keys and switches for development go in
-`.env`; [`.env.example`](./.env.example) lists them, and Git ignores your copy. Run both sets of tests:
+[SETUP.md](./SETUP.md#linux) shows how to build and start it, and what goes in `.env`.
+
+You don't need a key to work on it. `tests/fake_openai.py` stands in for OpenAI on your own computer.
+Whenever someone makes a sound, it hears one of three sentences and answers with a ready-made hint.
+Start it in one terminal:
+
+```bash
+cd frontend/linux
+python3 -m tests.fake_openai 8123
+```
+
+Then build the server and start the app in another. It has to be a debug build, because a release
+build talks only to the real services:
+
+```bash
+swift build --package-path server
+cd frontend/linux
+OPENAI_API_KEY=sk-good JARVIS_FAKE_PROVIDER=8123 \
+    JARVIS_SERVER=../../server/.build/debug/jarvis-server python3 -m jarvis
+```
+
+You can also put the three variables in `.env` and use `build.sh --run`.
+
+Run both sets of tests:
 
 ```bash
 (cd frontend/linux && python3 -m unittest)

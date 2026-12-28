@@ -99,6 +99,7 @@ build
 case "${1:-}" in
     --run)
         load_env
+        echo "Jarvis is starting. Look for its icon in the tray, or run this again to open the settings. Ctrl+C stops it."
         cd "$here" && exec python3 -m jarvis ;;
     --install) install_app ;;
 esac

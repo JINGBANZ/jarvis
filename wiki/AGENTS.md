@@ -124,7 +124,8 @@ A change isn't done until a fresh agent could reconstruct what's built and where
 
 - **Brainstorms, plans, scratch drafts** — fold any design change and its rationale into the design
   page, discard the rest.
-- **Tutorials / quickstarts / user guides** — those serve external users; they go in `README.md`.
+- **Tutorials / quickstarts / user guides** — those serve external users; they go in `README.md` and
+  `SETUP.md`.
 - **Generated artifacts, logs, runtime output**, and **anything the code already states**
   ([Convention 4](#4-reference-source-dont-paste-code)).
 

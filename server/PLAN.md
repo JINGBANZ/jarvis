@@ -31,7 +31,7 @@ Left out on purpose: reviewing a session with a command-line agent, updates, sho
 
 All 1,720 server tests and 20 frontend tests pass, and `./build.sh --install` and `--uninstall` work.
 
-The end of [`.env.example`](../.env.example) shows how to run it without a key.
+[CONTRIBUTING.md](../CONTRIBUTING.md#working-on-the-linux-app) shows how to run it without a key.
 
 ## Decisions
 
