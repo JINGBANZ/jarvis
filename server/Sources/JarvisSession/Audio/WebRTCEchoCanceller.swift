@@ -1,6 +1,10 @@
 import Foundation
 import JarvisCore
+#if os(macOS)
+import CJarvisAECHeader
+#else
 import CJarvisAEC
+#endif
 
 /// Takes 48 kHz mono only; callers resample. Called from a single IOProc thread, so the framers
 /// need no locking.

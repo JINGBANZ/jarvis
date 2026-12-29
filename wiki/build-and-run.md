@@ -113,6 +113,13 @@ needs no Meson, Ninja, pkgconf, or audio source build. The Gate works offline on
 are present. Missing downloads or checksum mismatches fail dependency resolution. AEC is linked into
 the app at build time, with no runtime download or change to capture or provider selection.
 
+In the root `Package.swift`, only executables and tests may depend on this binary target. For a build
+with more than one architecture, SwiftPM switches to its Xcode build system. That one links the binary
+into every library that depends on it but doesn't pass the folder it is in, so the link fails.
+`JarvisSession` holds the canceller's Swift wrapper for both platforms, so on macOS it imports
+`CJarvisAECHeader`, a module with only the shim's header, and `JarvisApp` links the binary. The Gate
+builds one architecture with SwiftPM's own build system and can't catch this; the universal CI job does.
+
 Maintainers rebuild the dependency with `brew install meson ninja pkgconf` followed by
 `./scripts/build-aec.sh`. The recipe pins WebRTC and its checksum-pinned Abseil wrap, cross-compiles
 both slices, checks architectures, exported C symbols, and deployment targets, then packages the
@@ -121,7 +128,7 @@ The archive in `.build/aec/` includes exact upstream licenses and `provenance.js
 recipe/header hashes, compiler/SDK versions, and the library digest. Rebuilding is reproducible from
 these inputs; a changed compiler or recipe can produce different bytes and requires a new version.
 The shim and its public header live in `server/Sources/CJarvisAEC/`, where the Linux backend compiles
-them against its distribution's library; the module map lives in `scripts/aec/`.
+them against its distribution's library; the packaged module map lives in `scripts/aec/`.
 
 Publish dependency assets under a dedicated `aec-v…` tag as a GitHub prerelease with
 `--latest=false`, using `gh release create` and its `--notes-file` option. The dependency release is

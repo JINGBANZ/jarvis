@@ -34,12 +34,15 @@ let package = Package(
         .target(name: "JarvisScreenCapture", dependencies: ["JarvisCore", "JarvisProcess"], path: "frontend/macos/Sources/JarvisScreenCapture"),
         .target(
             name: "JarvisSession",
-            dependencies: ["JarvisCore", "JarvisBrainProviders", "JarvisProcess", "CJarvisAEC"],
+            dependencies: ["JarvisCore", "JarvisBrainProviders", "JarvisProcess", "CJarvisAECHeader"],
             path: "server/Sources/JarvisSession",
             // Prebuilt by scripts/build-vad.sh. `.process` would flatten the .mlmodelc directory.
             resources: [.copy("Resources/SileroVAD.mlmodelc")],
             swiftSettings: jarvisAppSwiftSettings
         ),
+        // Only executables and tests may depend on a binary target. The universal build can't link one into
+        // a library, so JarvisSession gets the header and JarvisApp links the binary.
+        .systemLibrary(name: "CJarvisAECHeader", path: "server/Sources/CJarvisAECHeader"),
         .binaryTarget(
             name: "CJarvisAEC",
             url: "https://github.com/JINGBANZ/jarvis/releases/download/aec-v2.1.0/CJarvisAEC.xcframework.zip",
@@ -50,7 +53,7 @@ let package = Package(
             name: "JarvisApp",
             dependencies: [
                 "JarvisCore", "JarvisBrainProviders", "JarvisSession", "JarvisEvaluation", "JarvisOverlay",
-                "JarvisScreenCapture", "JarvisProcess", "JarvisTestProcesses", "JarvisScenarioHarness",
+                "JarvisScreenCapture", "JarvisProcess", "JarvisTestProcesses", "JarvisScenarioHarness", "CJarvisAEC",
                 "JarvisTestDisplay",
                 .product(name: "Sparkle", package: "Sparkle"),
             ],

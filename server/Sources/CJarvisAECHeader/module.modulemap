@@ -1,0 +1,7 @@
+// Keep the `link` lines the same as in scripts/aec/module.modulemap.
+module CJarvisAECHeader {
+    header "../CJarvisAEC/include/jarvis_aec.h"
+    link "c++"
+    link framework "CoreFoundation"
+    export *
+}
