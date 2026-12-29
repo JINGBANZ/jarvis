@@ -148,7 +148,7 @@ class Overlay(Gtk.Window):
     # The parts
 
     def _build(self):
-        self._collapse = _button("pan-down-symbolic", self.toggle_collapsed)
+        self._collapse = _button("pan-down-symbolic", self.toggle_collapsed, "Collapse or expand")
         self._title = _label("title", ellipsize=Pango.EllipsizeMode.END)
         clear = _button("edit-clear-all-symbolic", self._clear, "Clear the box")
         self._column_toggle = _button("view-dual-symbolic", None, "Live transcript", toggle=True)
@@ -208,8 +208,6 @@ class Overlay(Gtk.Window):
         if self._notice:
             title, summary = self._notice[0], self._notice[1] or summary
         self._title.set_text(title)
-        shortcut = self._shortcut("collapse")
-        self._collapse.set_tooltip_text(f"Collapse or expand ({shortcut})" if shortcut else "Collapse or expand")
         self._header.set_size_request(-1, min(44, max(26, round(self._config["height"] * 0.075))))
         self._empty.set_text(summary)
         self._refresh_hints()
@@ -369,10 +367,10 @@ class Detail(Gtk.Box):
         replies = overlay.replies
         self._overlay, self._page, self._shown = overlay, None, None
         self._title, self._position = _label(xalign=0, margin_start=12, ellipsize=Pango.EllipsizeMode.END), _label("position")
-        self._earlier = _button("go-previous-symbolic", lambda *_: overlay.step(-1))
-        self._later = _button("go-next-symbolic", lambda *_: overlay.step(1))
+        self._earlier = _button("go-previous-symbolic", lambda *_: overlay.step(-1), "Earlier detail")
+        self._later = _button("go-next-symbolic", lambda *_: overlay.step(1), "Later detail")
         self._hold = _button("view-pin-symbolic", self._toggle_held, "Hold: a new detail won't replace this one", toggle=True)
-        self._roll = _button("go-down-symbolic", self._toggle_rolled)
+        self._roll = _button("go-down-symbolic", self._toggle_rolled, "Dismiss")
         self._replies = replies
         self.strip = Gtk.Box(margin_top=2, margin_bottom=2, margin_end=4)
         self.strip.get_style_context().add_class("strip")
@@ -401,7 +399,7 @@ class Detail(Gtk.Box):
         self._hold.set_active(replies.held)
         self._hold.handler_unblock_by_func(self._toggle_held)
         self._roll.get_image().set_from_icon_name("go-up-symbolic" if replies.rolled else "go-down-symbolic", 1)
-        self._roll.set_tooltip_text("Show" if replies.rolled else "Dismiss")
+        self._roll.get_accessible().set_name("Show" if replies.rolled else "Dismiss")
         self._scroll.set_visible(not replies.rolled)
 
     def lay_out(self, reply, width, height, size):
@@ -452,8 +450,10 @@ def _label(style=None, **properties):
     return label
 
 
-def _button(icon, clicked, tooltip=None, toggle=False):
-    button = (Gtk.ToggleButton if toggle else Gtk.Button)(can_focus=False, tooltip_text=tooltip, valign=Gtk.Align.CENTER)
+def _button(icon, clicked, name, toggle=False):
+    """`name` is for screen readers. Never a tooltip: GTK opens it in its own window, which ends up in the screenshots."""
+    button = (Gtk.ToggleButton if toggle else Gtk.Button)(can_focus=False, valign=Gtk.Align.CENTER)
+    button.get_accessible().set_name(name)
     button.set_image(Gtk.Image.new_from_icon_name(icon, Gtk.IconSize.MENU))
     if clicked:
         button.connect("toggled" if toggle else "clicked", clicked)

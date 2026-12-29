@@ -6,7 +6,8 @@ agent cannot see Jarvis. Capture behavior must be measured on the actual OS and 
 
 This page is about macOS. On Linux, X11 has no way to keep one window out of a recording, so whoever
 shares a whole screen also shares the overlay. Sharing a single window leaves it out, and the
-screenshots Jarvis takes never include it.
+screenshots Jarvis takes never include it. For that, a picture of the whole screen has the overlay's own
+window painted over, so its buttons have no tooltips: GTK opens each in a separate window, as AppKit does.
 
 ## Mechanism and ownership
 
@@ -30,7 +31,7 @@ retain closed windows. It covers:
 Settings and Activity use inline text and accessibility help instead of native hover tooltips.
 AppKit creates tooltip windows separately from their parent; excluding the parent does not protect
 those windows. The static presentation guard rejects native tooltip assignments and registration
-calls in those areas.
+calls in those areas and in the Linux overlay.
 The overlay follows the same rule with help drawn inside its own panel.
 
 Native menus, system-owned dialogs, macOS privacy UI, and pages opened in a browser have independent

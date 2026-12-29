@@ -19,4 +19,8 @@ guard_forbid "Settings/Activity help must stay inline or use accessibility help,
     -RInE '\.toolTip[[:space:]]*=|^[[:space:]]*toolTip[[:space:]]*=|(^|[^[:alnum:]_])(setToolTip|addToolTip)[[:space:]]*\(' \
     frontend/macos/Sources/JarvisApp/Settings frontend/macos/Sources/JarvisApp/Viewer
 
+# GTK does the same, and the Linux app hides only the overlay's own window from its screenshots.
+guard_forbid "The Linux overlay must not use native tooltips, which its screenshots would show:" \
+    -HnE 'set_tooltip|tooltip_(text|markup|window)|has_tooltip' frontend/linux/jarvis/overlay.py
+
 echo "Ghost-mode presentation API guard passed."
