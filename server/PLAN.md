@@ -3,7 +3,7 @@
 Working notes for splitting Jarvis into a server and frontends, so it can run on Linux. Routes are in
 [`API.md`](./API.md). Delete this file when the last step lands; lasting design facts belong in `wiki/`.
 
-## Where it stands (2026-12-28)
+## Where it stands (2026-12-29)
 
 The Linux app works from start to finish against a fake provider: first-run settings, keys, a live session with sound
 and screenshots, streamed hints with code, tables and diagrams, hints that quote a chosen document, shortcuts, changing
@@ -16,15 +16,12 @@ code, and read a problem from the screen. One used `gpt-transcribe`, where Jarvi
 
 The whole change was reviewed on 2026-12-27 and the problems found are fixed, except two unlikely ones: a PDF with more
 than 100 MB of text is reported as a full disk, and a provider that refused a key with `WWW-Authenticate: Basic`, which
-none does, would hold the request until it is cancelled. The edited macOS files were type-checked against stand-ins for
-Apple's frameworks without an error, which is less than a build.
+none does, would hold the request until it is cancelled.
 
 Left to do, in this order:
 
-1. **The macOS Gate.** Someone with a Mac has to run it on the last commit before the merge. A trial run on an Intel
-   Mac on 2026-12-27 compiled the code and passed all 2,019 tests. After that, the key check was changed, which has
-   only been compiled there, and `check-ghost-mode.sh` got a rule for the Linux overlay, which has only run on Linux.
-   Apple silicon has not been tried.
+1. **The macOS Gate.** Someone with a Mac has to run it on the last commit before the merge. CI passed it on Apple
+   silicon and on Intel on 2026-12-29, with 2,019 tests each.
 2. **One pull request** for the split and the Linux app together:
    [#524](https://github.com/JINGBANZ/jarvis/pull/524).
 3. **A real sign-in** with a ChatGPT or Claude subscription. So far one was only started and cancelled.
