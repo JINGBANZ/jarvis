@@ -13,6 +13,7 @@ from .server import Refused
 RATE = 48_000
 CHUNK = RATE // 20  # samples in 50 ms
 SILENCE_AFTER = 0.3
+RESTART = 10  # seconds a restarted sound server gets to find a microphone; after 12 without sound, the session ends anyway
 
 
 class Capture:
@@ -41,10 +42,23 @@ class Capture:
 
     def _watch(self, watcher):
         self._follow(watcher)
-        for line in watcher.stdout:
-            if " on server" in line or " on card" in line:
-                self._follow(watcher)
-        watcher.wait()
+        with watcher:
+            for line in watcher.stdout:
+                if " on server" in line or " on card" in line:
+                    self._follow(watcher)
+        self._start_over(watcher)
+
+    def _start_over(self, watcher):
+        """The subscription ends when the sound server restarts, which then needs a moment to find its devices."""
+        deadline = time.monotonic() + RESTART
+        while watcher is self._watcher and time.monotonic() < deadline:
+            time.sleep(0.5)
+            if _is_microphone(_pactl("get-default-source")):
+                break
+        with self._lock:
+            if watcher is self._watcher:
+                self._watcher = None
+                self.start()
 
     def _follow(self, watcher):
         """Records from what are the default devices now."""
@@ -57,8 +71,7 @@ class Capture:
                        if name not in self._streams or self._streams[name].device != device}
             if not changed:
                 return
-            if not microphone or microphone.endswith(".monitor"):
-                # Without any microphone, PulseAudio offers the sound of the speakers instead.
+            if not _is_microphone(microphone):
                 self._report(unavailable="No microphone is connected. Connect one and press Start.")
                 return
             self._report(recovering=True, microphone=_placement(microphone))
@@ -102,6 +115,7 @@ class Stream(threading.Thread):
                 self._stopped.wait(0.5)
             finally:
                 recorder.terminate()
+                recorder.stdout.close()
                 recorder.wait()
         connection.close()
 
@@ -140,6 +154,11 @@ _C = {**os.environ, "LC_ALL": "C"}
 
 def _pactl(*arguments):
     return subprocess.run(["pactl", *arguments], capture_output=True, text=True, env=_C).stdout.strip()
+
+
+def _is_microphone(source):
+    """Without any microphone, PulseAudio offers the sound of the speakers instead."""
+    return bool(source) and not source.endswith(".monitor")
 
 
 def _placement(device):

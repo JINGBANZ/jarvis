@@ -7,7 +7,8 @@ Working notes for splitting Jarvis into a server and frontends, so it can run on
 
 The Linux app works from start to finish against a fake provider: first-run settings, keys, a live session with sound
 and screenshots, streamed hints with code, tables and diagrams, hints that quote a chosen document, shortcuts, changing
-or losing the microphone, a crashed server, and past sessions. Start it with `frontend/linux/build.sh --run`.
+or losing the microphone, a restarted sound server, a crashed server, and past sessions. Start it with
+`frontend/linux/build.sh --run`.
 
 It also works with a real OpenAI key. Two short sessions with `gpt-6-luna` heard both people, answered with a hint and
 code, and read a problem from the screen. One used `gpt-transcribe`, where Jarvis finds the pauses, and one
@@ -29,7 +30,7 @@ Left to do, in this order:
 
 Left out on purpose: reviewing a session with a command-line agent, updates, shortcuts on mouse buttons, and Wayland.
 
-All 1,720 server tests and 20 frontend tests pass, and `./build.sh --install` and `--uninstall` work.
+All 1,720 server tests and 23 frontend tests pass, and `./build.sh --install` and `--uninstall` work.
 
 [CONTRIBUTING.md](../CONTRIBUTING.md#working-on-the-linux-app) shows how to run it without a key.
 
