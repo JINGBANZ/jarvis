@@ -30,7 +30,7 @@ NATIVE_JOBS = {"macos-15": ("arm64", "15"), "macos-26": ("arm64", "26"),
 NATIVE_JOURNEYS = {"fresh": ["fresh"], "upgrade": ["predecessor", "upgrade"]}
 NATIVE_PROOFS = {f"{os_name}-{journey}": (os_name, journey)
                  for os_name in NATIVE_JOBS for journey in NATIVE_JOURNEYS}
-METADATA = {"CHANGELOG.md", ".release-please-manifest.json", "Resources/Info.plist"}
+METADATA = {"CHANGELOG.md", ".release-please-manifest.json", "frontend/macos/Resources/Info.plist"}
 ASSETS = {"Jarvis.dmg", "appcast.xml"}
 ACTIONS_APP = 15368
 ROOT = Path(__file__).resolve().parent.parent
@@ -244,8 +244,8 @@ def prepare(api):
     value, notes = validate_metadata(comparison["files"],
         json.loads(content(api, ".release-please-manifest.json", main)),
         json.loads(content(api, ".release-please-manifest.json", merge)),
-        plistlib.loads(content(api, "Resources/Info.plist", main)),
-        plistlib.loads(content(api, "Resources/Info.plist", merge)),
+        plistlib.loads(content(api, "frontend/macos/Resources/Info.plist", main)),
+        plistlib.loads(content(api, "frontend/macos/Resources/Info.plist", merge)),
         content(api, "CHANGELOG.md", merge).decode())
     predecessor = api.repo("/releases/latest")
     require(predecessor["draft"] is False and predecessor["prerelease"] is False, "Predecessor is not a public stable release")

@@ -29,7 +29,7 @@ def package(source, library):
     headers = variant / 'Headers'
     headers.mkdir(parents=True)
     shutil.copy2(library, variant / library.name)
-    shutil.copy2(root / 'scripts/aec/include/jarvis_aec.h', headers)
+    shutil.copy2(root / 'server/Sources/CJarvisAEC/include/jarvis_aec.h', headers)
     shutil.copy2(root / 'scripts/aec/module.modulemap', headers)
     with (artifact / 'Info.plist').open('wb') as stream:
         plistlib.dump({
@@ -59,7 +59,8 @@ def package(source, library):
     shutil.copy2(root / 'LICENSE', artifact)
     shutil.copy2(root / 'THIRD_PARTY_NOTICES.md', artifact)
     inputs = [root / 'scripts/build-aec.sh', root / 'LICENSE', root / 'THIRD_PARTY_NOTICES.md',
-              *sorted((root / 'scripts/aec').rglob('*'))]
+              *sorted((root / 'scripts/aec').rglob('*')),
+              *sorted((root / 'server/Sources/CJarvisAEC').rglob('*'))]
     provenance = {
         'webrtc_commit': output('git', '-C', str(source), 'rev-parse', 'HEAD'),
         'abseil_wrap': dict(wrap['wrap-file']),

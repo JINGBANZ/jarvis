@@ -182,7 +182,7 @@ public struct EvaluationSuiteRunner {
     private func sourceFingerprint() throws -> String {
         let base = repository
         var hash = SHA256()
-        for folder in ["Sources/JarvisCore", "Sources/JarvisBrainProviders", "Sources/JarvisEvaluation", "Tests/JarvisLiveTests", "Tests/Support/ScenarioHarness", "Tests/Support/ProcessOwnership", "Sources/JarvisApp/Testing"] {
+        for folder in ["server/Sources/JarvisCore", "server/Sources/JarvisBrainProviders", "server/Sources/JarvisEvaluation", "Tests/JarvisLiveTests", "Tests/Support/ScenarioHarness", "server/Tests/Support/ProcessOwnership", "frontend/macos/Sources/JarvisApp/Testing"] {
             let root = base.appendingPathComponent(folder)
             let enumerator = try require(FileManager.default.enumerator(at: root, includingPropertiesForKeys: [.isRegularFileKey]))
             let files = enumerator.compactMap { $0 as? URL }.filter { (try? $0.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile) == true }.sorted { $0.path < $1.path }

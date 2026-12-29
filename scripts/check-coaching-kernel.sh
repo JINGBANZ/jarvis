@@ -7,27 +7,27 @@ source scripts/lib/guard.sh
 # Design: wiki/lean-coaching-core.md
 
 kernel_paths=(
-    Sources/JarvisCore/Coach
-    Sources/JarvisCore/Transcription
-    Sources/JarvisCore/Triggers
-    Sources/JarvisCore/Overlay
-    Sources/JarvisCore/Audio
-    Sources/JarvisCore/Support
-    Sources/JarvisCore/Brain
-    Sources/JarvisCore/Prompts
-    Sources/JarvisCore/Screen
-    Sources/JarvisCore/References
-    Sources/JarvisCore/Providers
-    Sources/JarvisCore/Diagnostics/CaptureReadinessMonitor.swift
-    Sources/JarvisCore/Diagnostics/AudioContinuityWitness.swift
-    "Sources/JarvisCore/Diagnostics/AudioContinuityWitness+Types.swift"
-    Sources/JarvisCore/Diagnostics/AudioContinuityMatcher.swift
+    server/Sources/JarvisCore/Coach
+    server/Sources/JarvisCore/Transcription
+    server/Sources/JarvisCore/Triggers
+    server/Sources/JarvisCore/Overlay
+    server/Sources/JarvisCore/Audio
+    server/Sources/JarvisCore/Support
+    server/Sources/JarvisCore/Brain
+    server/Sources/JarvisCore/Prompts
+    server/Sources/JarvisCore/Screen
+    server/Sources/JarvisCore/References
+    server/Sources/JarvisCore/Providers
+    server/Sources/JarvisCore/Diagnostics/CaptureReadinessMonitor.swift
+    server/Sources/JarvisCore/Diagnostics/AudioContinuityWitness.swift
+    "server/Sources/JarvisCore/Diagnostics/AudioContinuityWitness+Types.swift"
+    server/Sources/JarvisCore/Diagnostics/AudioContinuityMatcher.swift
 )
 
 # `jlog` is not kernel code but runs inside the attempt path, so it gets the OS check only. It is
 # exempt from the sealed-session check because naming the shared evidence transport is its job.
 admission_paths=(
-    Sources/JarvisCore/Diagnostics/Log.swift
+    server/Sources/JarvisCore/Diagnostics/Log.swift
 )
 
 # `\bURLSession\w*`, not `\b...\b`, so prefixed types like `URLSessionWebSocketTask` match too.

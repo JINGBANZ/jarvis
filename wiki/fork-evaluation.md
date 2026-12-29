@@ -7,8 +7,9 @@ privacy. Borrowing a capture or overlay implementation alone does not supply the
 
 ## Why native Swift
 
-The product targets macOS, so a shared Windows/web application layer does not meet an additional
-platform requirement. AppKit, Core Audio, Vision, and the system capture helper expose the OS
+Each system gets a small app of its own over
+[one server](./architecture.md#server-and-frontends), so Jarvis doesn't need a shared Windows/web
+application layer. On macOS, AppKit, Core Audio, Vision, and the system capture helper expose the OS
 capabilities through thin adapters. Foundation-only policy and injected ports let most behavior be
 verified independently of permissions, devices, and providers; see
 [the library boundaries](./build-and-run.md#toolchain).

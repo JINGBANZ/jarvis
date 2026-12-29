@@ -84,7 +84,7 @@ codesign --force --options runtime --timestamp --sign "$IDENTITY" "$SPARKLE"
 codesign --force --options runtime --timestamp --sign "$IDENTITY" "$APP/Contents/MacOS/cliproxyapi"
 sign_reference_helper "$APP" "$IDENTITY" --options runtime --timestamp
 codesign --force --options runtime --timestamp \
-  --entitlements Resources/Jarvis.entitlements \
+  --entitlements frontend/macos/Resources/Jarvis.entitlements \
   --sign "$IDENTITY" "$APP"
 codesign --verify --strict --deep --verbose=2 "$APP"
 

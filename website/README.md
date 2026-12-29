@@ -36,10 +36,10 @@ motion and browsers without AVIF support. CSS moves the icons, shadow, stars, an
 Check a cold load with network throttling after replacing the images. The first frame
 should appear while the loop downloads, and the download link should stay in place.
 
-The colors come from [`SettingsTheme.swift`](../Sources/JarvisApp/Settings/SettingsTheme.swift),
-the 12px button radius from [`SettingsStyle.swift`](../Sources/JarvisApp/Settings/SettingsStyle.swift),
+The colors come from [`SettingsTheme.swift`](../frontend/macos/Sources/JarvisApp/Settings/SettingsTheme.swift),
+the 12px button radius from [`SettingsStyle.swift`](../frontend/macos/Sources/JarvisApp/Settings/SettingsStyle.swift),
 and the robot paths from
-[`RobotHeadView+Geometry.swift`](../Sources/JarvisApp/Settings/Home/RobotHeadView+Geometry.swift).
+[`RobotHeadView+Geometry.swift`](../frontend/macos/Sources/JarvisApp/Settings/Home/RobotHeadView+Geometry.swift).
 Keep those relationships when updating the design. The SVG carries its own small light/dark
 palette because an image does not inherit the document's CSS variables.
 `--purple-ink` slightly deepens the light-mode purple for small text to meet contrast requirements

@@ -1,7 +1,7 @@
 # Contributing to Jarvis
 
-Jarvis is an experimental macOS assistant with unusually sensitive audio, screen, credential, and
-local-process boundaries. Small, testable changes are preferred.
+Jarvis is an experimental assistant for macOS and Linux with unusually sensitive audio, screen,
+credential, and local-process boundaries. Small, testable changes are preferred.
 
 ## Developer setup
 
@@ -39,6 +39,59 @@ If admission reports unfinished cleanup, a changed identity, or unsafe ownership
 that specific failure using [test command recovery](./wiki/test-command-ownership.md#acceptance-and-recovery).
 Do not delete the journal or lock, destroy the test display, use the hosted-CI wrapper locally, or invoke
 raw `swift test` to get around a refusal. Include the error when reporting a setup blocker.
+
+## Working on the Linux app
+
+[SETUP.md](./SETUP.md#linux) shows how to build and start it, and what goes in `.env`.
+
+You don't need a key to work on it. `tests/fake_openai.py` stands in for OpenAI on your own computer.
+Whenever someone makes a sound, it hears one of three sentences and answers with a ready-made hint.
+Start it in one terminal:
+
+```bash
+cd frontend/linux
+python3 -m tests.fake_openai 8123
+```
+
+Then build the server and start the app in another. It has to be a debug build, because a release
+build talks only to the real services:
+
+```bash
+swift build --package-path server
+cd frontend/linux
+OPENAI_API_KEY=sk-good JARVIS_FAKE_PROVIDER=8123 \
+    JARVIS_SERVER=../../server/.build/debug/jarvis-server python3 -m jarvis
+```
+
+You can also put the three variables in `.env` and use `build.sh --run`.
+
+Run both sets of tests:
+
+```bash
+(cd frontend/linux && python3 -m unittest)
+(cd server && XDG_CONFIG_HOME="$(mktemp -d)" swift test)
+```
+
+They don't replace the Gate, which needs a Mac.
+
+## Adding an app for another system
+
+Nobody has started a Windows app. If you want to, open an issue first, so that two people don't write
+the same one.
+
+1. Read [`server/API.md`](./server/API.md). It lists every route. An app needs nothing else from the
+   server.
+2. Look at [`frontend/linux`](./frontend/linux/README.md). It is about 2,400 lines of Python and does
+   the whole job: it records sound, takes a screenshot when asked, and shows the hints, the settings
+   and past sessions.
+3. Put your app in `frontend/windows`. Use any language you like.
+4. Get the server to build there. This may be the harder half, because `jarvis-server` has only been
+   built on Linux so far. [This list](./server/PLAN.md#what-replaces-what-on-linux) shows which parts
+   needed their own code.
+5. Keep to the split. If something needs a microphone, a screen, a window or a permission, it goes in
+   the app. The rest goes in the server. Don't add a route that only one system would use.
+
+The split is new, so some of this may change.
 
 ## Before opening a pull request
 

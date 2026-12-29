@@ -30,3 +30,6 @@ appcast.xml
 
 # Agent execution scratch (ledgers, task briefs, review packages) — git history is the record
 .superpowers/
+
+# Python bytecode of the Linux frontend
+__pycache__/

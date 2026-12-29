@@ -3,24 +3,24 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 source scripts/lib/guard.sh
 
-capture_source="Sources/JarvisApp/Capture/AggregateEchoCapture.swift"
-benchmark_capture_source="Sources/JarvisApp/Benchmark/SystemAudioBenchmarkCapture.swift"
-benchmark_standard_source="Sources/JarvisApp/Benchmark/TranscriptionBenchmarkRunner+Standard.swift"
-benchmark_reconnect_source="Sources/JarvisApp/Benchmark/TranscriptionBenchmarkRunner+Reconnect.swift"
-benchmark_turns_source="Sources/JarvisApp/Benchmark/TranscriptionBenchmarkRunner+Turns.swift"
-benchmark_runner_source="Sources/JarvisApp/Benchmark/TranscriptionBenchmarkRunner.swift"
-benchmark_fixtures_source="Sources/JarvisApp/Benchmark/SyntheticSpeechFixtures.swift"
+capture_source="frontend/macos/Sources/JarvisApp/Capture/AggregateEchoCapture.swift"
+benchmark_capture_source="frontend/macos/Sources/JarvisApp/Benchmark/SystemAudioBenchmarkCapture.swift"
+benchmark_standard_source="frontend/macos/Sources/JarvisApp/Benchmark/TranscriptionBenchmarkRunner+Standard.swift"
+benchmark_reconnect_source="frontend/macos/Sources/JarvisApp/Benchmark/TranscriptionBenchmarkRunner+Reconnect.swift"
+benchmark_turns_source="frontend/macos/Sources/JarvisApp/Benchmark/TranscriptionBenchmarkRunner+Turns.swift"
+benchmark_runner_source="frontend/macos/Sources/JarvisApp/Benchmark/TranscriptionBenchmarkRunner.swift"
+benchmark_fixtures_source="frontend/macos/Sources/JarvisApp/Benchmark/SyntheticSpeechFixtures.swift"
 benchmark_script="scripts/transcription-benchmark.sh"
-normal_session_contract="Sources/JarvisCore/Transcription/TranscriptionSession.swift"
+normal_session_contract="server/Sources/JarvisCore/Transcription/TranscriptionSession.swift"
 normal_app_wiring=(
-    "Sources/JarvisApp/App/AppDelegate.swift"
-    "Sources/JarvisApp/App/SessionComposition.swift"
+    "frontend/macos/Sources/JarvisApp/App/AppDelegate.swift"
+    "server/Sources/JarvisSession/Session/SessionComposition.swift"
 )
-session_factory="Sources/JarvisApp/Capture/TranscriptionSessionFactory.swift"
+session_factory="server/Sources/JarvisSession/Transcription/TranscriptionSessionFactory.swift"
 for path in "$capture_source" "$benchmark_capture_source" "$benchmark_standard_source" \
     "$benchmark_reconnect_source" "$benchmark_turns_source" "$benchmark_runner_source" \
     "$benchmark_fixtures_source" "$benchmark_script" "$normal_session_contract" \
-    "$session_factory" "${normal_app_wiring[@]}" Package.swift Resources/Info.plist; do
+    "$session_factory" "${normal_app_wiring[@]}" Package.swift frontend/macos/Resources/Info.plist; do
     if [[ ! -f "$path" || ! -r "$path" ]]; then
         echo "Audio capture guard: $path missing or unreadable; refusing to pass." >&2
         exit 1
@@ -56,19 +56,20 @@ fi
 guard_forbid "Normal transcription contracts and app wiring must not expose benchmark capabilities." \
     -nF 'TranscriptionBenchmark' "$normal_session_contract" "${normal_app_wiring[@]}"
 # main.swift alone may select the live e2e mode.
-live_e2e_references="$(guard_scan -RIl 'LiveE2E' Sources/JarvisApp/App \
-    Sources/JarvisCore/Transcription Sources/JarvisCore/Coach)"
+live_e2e_references="$(guard_scan -RIl 'LiveE2E' frontend/macos/Sources/JarvisApp/App \
+    server/Sources/JarvisCore/Transcription server/Sources/JarvisCore/Coach)"
 while IFS= read -r reference; do
-    if [ -z "$reference" ] || [ "$reference" = "Sources/JarvisApp/App/main.swift" ]; then
+    if [ -z "$reference" ] || [ "$reference" = "frontend/macos/Sources/JarvisApp/App/main.swift" ]; then
         continue
     fi
     echo "The live e2e mode must stay out of normal app wiring and the coaching kernel: $reference" >&2
     exit 1
 done <<< "$live_e2e_references"
-fixture_references="$(guard_scan -RIlE 'FixtureAudioSource|FixtureScreenCapture' Sources)"
+fixture_references="$(guard_scan -RIlE 'FixtureAudioSource|FixtureScreenCapture' \
+    server/Sources frontend/macos/Sources)"
 while IFS= read -r reference; do
     case "$reference" in
-        ""|Sources/JarvisApp/Testing/*) ;;
+        ""|frontend/macos/Sources/JarvisApp/Testing/*) ;;
         *)
             echo "Fixture audio and screen sources belong to the live e2e mode only: $reference" >&2
             exit 1
@@ -81,7 +82,7 @@ if ! /usr/bin/grep -Fq '.define("JARVIS_LIVE_E2E", .when(configuration: .debug))
     echo "Package.swift must define JARVIS_LIVE_E2E for debug builds of the app and scenario harness." >&2
     exit 1
 fi
-for live_e2e_source in Sources/JarvisApp/Testing/*.swift Tests/Support/ScenarioHarness/Scenarios/*.swift; do
+for live_e2e_source in frontend/macos/Sources/JarvisApp/Testing/*.swift Tests/Support/ScenarioHarness/Scenarios/*.swift; do
     if ! /usr/bin/head -n 1 "$live_e2e_source" | /usr/bin/grep -Eq '^#if JARVIS_LIVE_E2E( |$)'; then
         echo "Live e2e sources must compile only into debug builds: $live_e2e_source must start with #if JARVIS_LIVE_E2E" >&2
         exit 1
@@ -103,12 +104,12 @@ if ! /usr/bin/grep -Fq 'func removeGeneratedAudio() throws' "$benchmark_fixtures
 fi
 
 usage_description=""
-if ! usage_description="$(/usr/libexec/PlistBuddy -c 'Print :NSAudioCaptureUsageDescription' Resources/Info.plist 2>/dev/null)"; then
-    echo "Resources/Info.plist must describe system-audio capture for Core Audio process taps." >&2
+if ! usage_description="$(/usr/libexec/PlistBuddy -c 'Print :NSAudioCaptureUsageDescription' frontend/macos/Resources/Info.plist 2>/dev/null)"; then
+    echo "frontend/macos/Resources/Info.plist must describe system-audio capture for Core Audio process taps." >&2
     exit 1
 fi
 if [ -z "$usage_description" ]; then
-    echo "Resources/Info.plist must describe system-audio capture for Core Audio process taps." >&2
+    echo "frontend/macos/Resources/Info.plist must describe system-audio capture for Core Audio process taps." >&2
     exit 1
 fi
 

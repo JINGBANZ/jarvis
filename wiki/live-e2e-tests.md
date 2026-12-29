@@ -21,8 +21,8 @@ provider, capture no audio or screen, and need none of the provider/TCC prerequi
 are separate from the spoken scenarios and excluded from `all`.
 
 The mode is a sibling of the [transcription benchmark](./transcription-benchmark.md) and follows its
-conventions: `--live-e2e` in `Sources/JarvisApp/App/main.swift` selects `LiveE2EAppDelegate`
-(`Sources/JarvisApp/Testing/`), a hidden `.prohibited` process like the benchmark's. It is an app
+conventions: `--live-e2e` in `frontend/macos/Sources/JarvisApp/App/main.swift` selects `LiveE2EAppDelegate`
+(`frontend/macos/Sources/JarvisApp/Testing/`), a hidden `.prohibited` process like the benchmark's. It is an app
 mode because the run has to exercise the signed app's TCC identity, capture edge, and composition.
 The native adapters therefore live inside the app executable. Shared scenario definitions live in
 the ordinary `JarvisScenarioHarness` library under `Tests/Support/`; their directory does not make
@@ -93,12 +93,12 @@ Product modules expose the interfaces exercised by the harness and do not import
 
 | Owner | Responsibility |
 | --- | --- |
-| `Sources/JarvisEvaluation/` | Product analysis of recorded sessions, shared by Activity's Evaluate flow and `EvalPrep`. |
+| `server/Sources/JarvisEvaluation/` | Product analysis of recorded sessions, shared by Activity's Evaluate flow and `EvalPrep`. |
 | `Tests/Support/ScenarioHarness/` (`JarvisScenarioHarness`) | Shared scenario definitions and validation, transcript replay, grading, reports, and suite execution. |
-| `Tests/Support/ProcessOwnership/` (`JarvisTestProcesses`) | Debug-only tracked process launch and ownership reporting, depending only on `JarvisProcess`. |
+| `server/Tests/Support/ProcessOwnership/` (`JarvisTestProcesses`) | Debug-only tracked process launch and ownership reporting, depending only on `JarvisProcess`. |
 | `Tests/Support/TestDisplay/` (`JarvisTestDisplay`) | Debug-only display discovery, window placement, containment, and refusal, shared by overlay tests and signed-app composition. |
 | `Tests/Support/TestHost/` (`JarvisTestHost`) | Test-bundle load-time host registration before discovery, linked into every test product. |
-| `Sources/JarvisApp/Testing/` | Debug-only signed-app adapters and explicit native harness modes requiring app composition or macOS frameworks. |
+| `frontend/macos/Sources/JarvisApp/Testing/` | Debug-only signed-app adapters and explicit native harness modes requiring app composition or macOS frameworks. |
 | `Tests/JarvisScenarioHarnessTests/` | Offline verification of the shared harness; included in the Gate with synthetic dependencies. |
 | `Tests/JarvisLiveTests/` | Real-provider and signed-app test entry points, the suite catalog, scenarios, and fixtures; excluded from Gate execution. |
 | `Tests/ReleaseReadiness/` | External XCTest UI runner, native permission-form automation, virtual-device selection, and synthetic system playback for the installed production app. It imports no Jarvis product module and is not linked into the shipped app. |
@@ -467,7 +467,7 @@ and the Gate checks it with synthetic credentials for every selectable provider.
 - **Activity rows belong to attempts by time and file order.** An Activity row carries no attempt id,
   and attempt records stamp whole seconds. The checker assigns a row to the attempt whose start and
   finish bracket its second and breaks ties by file order, which is safe because attempts are strictly
-  serialized. `LiveSessionEvidence` in `Sources/JarvisEvaluation/` implements the rule and is tested
+  serialized. `LiveSessionEvidence` in `server/Sources/JarvisEvaluation/` implements the rule and is tested
   offline in the Gate.
 - **Load counts run over committed attempts.** A capability load inside a failed attempt is discarded
   by design ([architecture.md → Capabilities](./architecture.md#capabilities)), so uniqueness and

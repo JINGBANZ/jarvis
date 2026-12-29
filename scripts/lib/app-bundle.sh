@@ -7,11 +7,11 @@ assemble_app() {
   rm -rf "$app"
   mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources" "$app/Contents/Frameworks"
   cp "$artifacts/JarvisApp" "$app/Contents/MacOS/JarvisApp"
-  cp Resources/Info.plist "$app/Contents/Info.plist"
-  cp Resources/Jarvis.icns "$app/Contents/Resources/Jarvis.icns"
+  cp frontend/macos/Resources/Info.plist "$app/Contents/Info.plist"
+  cp frontend/macos/Resources/Jarvis.icns "$app/Contents/Resources/Jarvis.icns"
   ditto "$artifacts/Sparkle.framework" "$app/Contents/Frameworks/Sparkle.framework"
   # SwiftPM's Bundle.module locates these side-by-side resource bundles here.
-  for resource in Jarvis_JarvisApp.bundle Jarvis_JarvisCore.bundle; do
+  for resource in Jarvis_JarvisSession.bundle Jarvis_JarvisCore.bundle; do
     ditto "$artifacts/$resource" "$app/Contents/Resources/$resource"
   done
   if [[ "$configuration" == debug ]]; then

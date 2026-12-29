@@ -1,4 +1,4 @@
-/* Keep theme values aligned with Sources/JarvisApp/Settings/SettingsTheme.swift. */
+/* Keep theme values aligned with frontend/macos/Sources/JarvisApp/Settings/SettingsTheme.swift. */
 :root {
   color-scheme: light dark;
   --purple: #7c4dff;

@@ -40,16 +40,16 @@ completeness, attribution, and Stop/Start/Quit rules belong to
 
 | Owner | Responsibility |
 |---|---|
-| [`CoachDriver`](../Sources/JarvisCore/Coach/CoachDriver.swift) | Trigger coalescing, transcription settlement, the single-flight slot, route state, and cycle recovery. |
-| [`CoachAttemptRunner`](../Sources/JarvisCore/Coach/CoachAttemptRunner.swift) | One snapshotted target's bounded tool loop, overlay delivery, history commit, and cancellable background compaction. |
-| [`CoachAttemptScope`](../Sources/JarvisCore/Coach/CoachAttemptScope.swift) | Atomic output protection versus replacement, isolated external operations, and retained conversation cleanup. |
-| [`CoachTranscriptLedger`](../Sources/JarvisCore/Coach/CoachAttemptRunner.swift) | Monotonic committed transcript boundary shared by scheduler and runner, without either acquiring the other's lock. |
-| [`AppDelegate`](../Sources/JarvisApp/App/AppDelegate.swift) | Start validation and preflight, readiness presentation, menu, shortcuts, and Settings composition. |
-| [`SessionComposition`](../Sources/JarvisApp/App/SessionComposition.swift) | Capture/transcription composition, one live session's readiness effects, and teardown. |
-| [`BrainComposition`](../Sources/JarvisApp/App/BrainComposition.swift) | Provider preflight, route construction, and between-attempt reapplication of brain preferences and credentials. |
-| [`SessionArtifacts`](../Sources/JarvisApp/App/SessionArtifacts.swift) | Session directory and evidence ownership, Activity wiring, asynchronous retention, and protection of closing sessions. |
+| [`CoachDriver`](../server/Sources/JarvisCore/Coach/CoachDriver.swift) | Trigger coalescing, transcription settlement, the single-flight slot, route state, and cycle recovery. |
+| [`CoachAttemptRunner`](../server/Sources/JarvisCore/Coach/CoachAttemptRunner.swift) | One snapshotted target's bounded tool loop, overlay delivery, history commit, and cancellable background compaction. |
+| [`CoachAttemptScope`](../server/Sources/JarvisCore/Coach/CoachAttemptScope.swift) | Atomic output protection versus replacement, isolated external operations, and retained conversation cleanup. |
+| [`CoachTranscriptLedger`](../server/Sources/JarvisCore/Coach/CoachAttemptRunner.swift) | Monotonic committed transcript boundary shared by scheduler and runner, without either acquiring the other's lock. |
+| [`AppDelegate`](../frontend/macos/Sources/JarvisApp/App/AppDelegate.swift) | Start validation and preflight, readiness presentation, menu, shortcuts, and Settings composition. |
+| [`SessionComposition`](../server/Sources/JarvisSession/Session/SessionComposition.swift) | Capture/transcription composition, one live session's readiness effects, and teardown. |
+| [`BrainComposition`](../server/Sources/JarvisSession/Session/BrainComposition.swift) | Provider preflight, route construction, and between-attempt reapplication of brain preferences and credentials. |
+| [`SessionArtifacts`](../server/Sources/JarvisSession/Session/SessionArtifacts.swift) | Session directory and evidence ownership, Activity wiring, asynchronous retention, and protection of closing sessions. |
 
-[`SessionStart`](../Sources/JarvisApp/App/SessionStart.swift) owns the pending preflight task and
+[`SessionStart`](../server/Sources/JarvisSession/Session/SessionStart.swift) owns the pending preflight task and
 its References admission under the readiness session identity. Stop retires that pending work
 before pipeline teardown. A usable replacement takes over after preflight, and the outgoing
 session owns its drain through evidence closure.
@@ -69,7 +69,7 @@ protects the current reply; subsequent shortcuts coalesce under the
 
 ## Immutable plan boundaries
 
-[`SessionPlan`](../Sources/JarvisCore/Config/SessionPlan.swift) freezes the screen selection under a
+[`SessionPlan`](../server/Sources/JarvisCore/Config/SessionPlan.swift) freezes the screen selection under a
 revision identity. Preferences are read at Start or an explicit Settings revision boundary; an
 attempt snapshots one plan and retains it through every screen continuation. A mid-attempt edit
 applies to the next attempt. Capture adapters receive the selection as a value and never read the
@@ -82,12 +82,12 @@ plan revisions.
 
 ## Capture heartbeat
 
-[`CaptureHeartbeat`](../Sources/JarvisCore/Diagnostics/CaptureHeartbeat.swift) is content-free frame
+[`CaptureHeartbeat`](../server/Sources/JarvisCore/Diagnostics/CaptureHeartbeat.swift) is content-free frame
 progress from `AudioContinuityWitness`. `CaptureHeartbeatGate` promotes first progress and recovery
 from a stall without keeping a second counter. Positive samples count as progress even when they
 contain digital silence; amplitude does not prove capture health or permission.
 
-[`RealtimeContinuityReporter`](../Sources/JarvisApp/Capture/RealtimeContinuityReporter.swift) fans the
+[`RealtimeContinuityReporter`](../server/Sources/JarvisSession/Transcription/RealtimeContinuityReporter.swift) fans the
 observation out to two one-way consumers: the critical `CaptureReadinessMonitor` first, then an
 optional diagnostic copy through `jlog`. The critical branch never reads evidence. Missing frames
 can keep readiness pending, degrade system audio, or stop an unusable microphone session, regardless

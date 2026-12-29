@@ -22,7 +22,7 @@ views on screen together while it animates ([Motion](#motion)).
 
 ### `SettingsSection` protocol
 
-See `SettingsSection` in [`Sources/JarvisApp/Settings/SettingsSection.swift`](../Sources/JarvisApp/Settings/SettingsSection.swift).
+See `SettingsSection` in [`frontend/macos/Sources/JarvisApp/Settings/SettingsSection.swift`](../frontend/macos/Sources/JarvisApp/Settings/SettingsSection.swift).
 A section names its destination, builds its page, and has three lifecycle hooks, each a no-op by
 default. The protocol is the only seam between `SettingsWindow` and the individual pages — sections know
 nothing about the hub, the window, or each other. On every navigation the window pairs
@@ -233,7 +233,7 @@ answers, so a helper that is still starting cannot delay presentation.
 ## Overlay Appearance
 
 Overlay appearance is persisted through `OverlayAppearance`; every key, default, and clamp range is
-declared in [`Defaults.Overlay`](../Sources/JarvisCore/Config/Defaults.swift). The box carries a font
+declared in [`Defaults.Overlay`](../server/Sources/JarvisCore/Config/Defaults.swift). The box carries a font
 size, an opacity, and its width and height. `AppDelegate` applies them at launch.
 
 The box is a **session surface** with no off switch: it reaches the screen on Start (already
@@ -279,7 +279,7 @@ floor and the clamp floor cannot drift apart, and the affordance clamps its own 
 same `minSize`/`maxSize`.
 
 `OverlaySection` applies changes live through the `OverlayBoxApplying` protocol, declared in
-[`OverlayAppearance.swift`](../Sources/JarvisCore/Config/OverlayAppearance.swift) and conformed by
+[`OverlayAppearance.swift`](../server/Sources/JarvisCore/Config/OverlayAppearance.swift) and conformed by
 `OverlayBoxPanel`, with no direct dependency on the AppKit panel. All values round-trip through
 `OverlayAppearance` so they survive an app relaunch.
 
@@ -487,7 +487,7 @@ The **Reasoning effort** group (`ReasoningEffort`: None / Low / Medium / High) i
 control whose segments show short labels and bar glyphs, so all four fit at the window's minimum
 width. The effort is stored once and
 applies uniformly to whichever provider is active; its default lives with the others in
-[`Defaults.Brain`](../Sources/JarvisCore/Config/Defaults.swift). The brain client raises None to Low,
+[`Defaults.Brain`](../server/Sources/JarvisCore/Config/Defaults.swift). The brain client raises None to Low,
 and the output budget to at least the Low budget, whenever the provider or model declares a Low floor.
 The Claude Code provider declares that floor for adaptive thinking. The model catalog records which
 OpenAI and Gemini releases require it. Jarvis applies the floor when encoding a request and retains
@@ -521,8 +521,8 @@ fails and follows the normal fresh-attempt route policy.
 
 Brain-route choices persist via `BrainPreferences`. That type owns validation and normalization;
 every key and default value it reads comes from
-[`Defaults`](../Sources/JarvisCore/Config/Defaults.swift), and the per-provider model lists from
-`Sources/JarvisCore/Brain/BrainModelCatalog.swift`.
+[`Defaults`](../server/Sources/JarvisCore/Config/Defaults.swift), and the per-provider model lists from
+`server/Sources/JarvisCore/Brain/BrainModelCatalog.swift`.
 
 ## Tools
 
@@ -562,8 +562,8 @@ Every card uses the same sparkles icon. Each card has its own switch and reads *
 **UNEQUIPPED**; a switched-off card dims but keeps a live switch, so it can be switched back on. The
 cards sit in two columns, or one on a narrow window. The catalog is read when the page is built.
 
-[Coding with AI](../Sources/JarvisCore/Resources/Skills/coding-with-ai/SKILL.md) is its own card,
-a separate optional companion to [coding](../Sources/JarvisCore/Resources/Skills/coding/SKILL.md)
+[Coding with AI](../server/Sources/JarvisCore/Resources/Skills/coding-with-ai/SKILL.md) is its own card,
+a separate optional companion to [coding](../server/Sources/JarvisCore/Resources/Skills/coding/SKILL.md)
 rather than nested inside it; see the skill file for its coaching rules.
 
 Tools and Skills write `BrainPreferences.disabledTools` and `BrainPreferences.disabledSkills`, the
@@ -635,7 +635,7 @@ fall back to their own default the same way on an unrecognized stored value. Exi
 preferences are read into the matching list until the user edits it. An unsupported Apple locale
 fails visibly at Start rather than choosing a different language. The provider, OpenAI
 model/expected-language list, and Apple locale persist via `TranscriptionPreferences`, whose keys and
-defaults come from [`Defaults`](../Sources/JarvisCore/Config/Defaults.swift).
+defaults come from [`Defaults`](../server/Sources/JarvisCore/Config/Defaults.swift).
 
 ## Connections
 
@@ -793,96 +793,96 @@ ordinary capture failure: it poisons the session-local runner and returns withou
 fallback or a later capture.
 
 Both values, their keys, and the main-display floor are declared in
-[`Defaults.Screen`](../Sources/JarvisCore/Config/Defaults.swift).
+[`Defaults.Screen`](../server/Sources/JarvisCore/Config/Defaults.swift).
 
 ## Key Files
 
 | File | Role |
 |---|---|
-| `Sources/JarvisApp/Settings/SettingsSection.swift` | Page protocol definition |
-| `Sources/JarvisApp/Settings/SettingsWindow.swift` | Host window: hub and page container, navigation, notices, settings observation |
-| `Sources/JarvisApp/Settings/SettingsDestination.swift` | Every page's identity and the head-part-to-page map |
-| `Sources/JarvisApp/Settings/SettingsPageTransition.swift` | The grow-from-origin page animation and its Reduce Motion cross-fade |
-| `Sources/JarvisApp/Settings/SettingsPageContainer.swift` | Holds the hub and pages; only the current one takes clicks |
-| `Sources/JarvisApp/Settings/SettingsTheme.swift` | Every Settings color, per appearance and contrast |
-| `Sources/JarvisApp/Settings/NSView+SettingsTheme.swift` | Resolves a theme color for a layer property |
-| `Sources/JarvisApp/Settings/SettingsBackgroundView.swift` | The radial window backdrop |
-| `Sources/JarvisApp/Settings/SettingsStyle.swift` | Shared page/card/row sizing and spacing tokens |
-| `Sources/JarvisApp/Settings/SettingsPageView.swift` | Page header (back, badge, title, summary, chip), notice, and content shell |
-| `Sources/JarvisApp/Settings/SettingsBackButton.swift` | `‹ JARVIS`, bound to ⌘[ |
-| `Sources/JarvisApp/Settings/SettingsNoticeView.swift` | A page's amber notice and its fix button |
-| `Sources/JarvisApp/Settings/SettingsCardView.swift` | Rounded group boundary, optional header, and resize callback |
-| `Sources/JarvisApp/Settings/SettingsCardStack.swift` | Shared top-aligned scrolling column of cards |
-| `Sources/JarvisApp/Settings/SettingsCalloutView.swift` | Shared info and warning callout |
-| `Sources/JarvisApp/Settings/SettingsRowView.swift` | Shared label/help/trailing-control row |
-| `Sources/JarvisApp/Settings/SettingsScrollView.swift` | Viewport-change adapter for variable-height documents |
-| `Sources/JarvisApp/Settings/Home/SettingsHome.swift` | The hub page's lifecycle |
-| `Sources/JarvisApp/Settings/Home/SettingsHubModel.swift` | Reads the hub's inputs and publishes `RobotHubState` |
-| `Sources/JarvisApp/Settings/Home/SettingsHomeView.swift` | Hub layout: header, meter, robot, slots, connectors, dock |
-| `Sources/JarvisApp/Settings/Home/RobotHeadView.swift` | Jarvis's head, drawn and animated in code; `+Geometry` holds its shapes |
-| `Sources/JarvisApp/Settings/Home/RobotSlotView.swift` | One part's slot button |
-| `Sources/JarvisApp/Settings/Home/HomeDockButton.swift` | One chamfered dock button |
-| `Sources/JarvisApp/Settings/Home/ReadinessMeterView.swift` | The hub header's readiness meter |
-| `Sources/JarvisApp/Settings/Home/RobotPart+Presentation.swift` | Each part's title and symbol |
-| `Sources/JarvisBrainProviders/Proxy/SubscriptionSignIns.swift` | Owns Settings health checks, sign-in/sign-out/retry operations, and the answer shared by Connections, the hub, and the Brain page |
-| `Sources/JarvisCore/Config/SubscriptionConnectionState.swift` | Saved accounts, health, and current operation → Connections text and allowed actions |
-| `Sources/JarvisCore/Brain/BrainRouteAvailability.swift` | Target eligibility and ordered fallback selection shared by readiness and Start |
-| `Sources/JarvisCore/Config/RobotHub.swift` | Inputs → hub state, the hub's one decision point |
-| `Sources/JarvisCore/Config/RobotHealth.swift` | The hub's status rules |
-| `Sources/JarvisCore/Config/RobotPartSummaries.swift` | Each slot's saved-setting text |
-| `Sources/JarvisCore/Config/RobotHubInputs.swift`, `RobotReadiness.swift` | Everything the hub reads |
-| `Sources/JarvisCore/Config/RobotHubState.swift`, `RobotSlotState.swift`, `RobotHubMeter.swift`, `RobotPartHealth.swift`, `RobotPartSummary.swift`, `RobotPart.swift` | What the hub shows |
-| `Sources/JarvisApp/Settings/BrainSection.swift` | Brain page: provider route + reasoning effort |
-| `Sources/JarvisApp/Settings/TranscriptionSection.swift` | Ear page |
-| `Sources/JarvisApp/Settings/ToolsSection.swift` | Tools page: References and its sources |
-| `Sources/JarvisApp/References/ReferenceRuntime.swift` | Preparation configuration shared by Settings and Start |
-| `Sources/JarvisApp/References/ReferenceSourceWatcher.swift` | Selected-source filesystem events |
-| `Sources/JarvisApp/Settings/SkillsSection.swift` | Skills page |
-| `Sources/JarvisApp/Settings/SkillCardView.swift` | One skill's card |
-| `Sources/JarvisApp/Settings/SkillCardGridView.swift` | Responsive skill card grid |
-| `Sources/JarvisCore/Config/Skill+DisplayTitle.swift` | A skill's card title from its folder name |
-| `Sources/JarvisApp/Settings/ConnectionsSection.swift` | BYOK card with per-credential API-key rows (OpenAI, Gemini, Deepgram) + the Subscription card |
-| `Sources/JarvisApp/Settings/SubscriptionControls.swift` | Renders the Subscription card's shared state and dispatches explicit actions |
-| `Sources/JarvisBrainProviders/Proxy/LocalProxySupervisor.swift` | Starts, probes, and restarts the bundled helper; owns its credential directory |
-| `Sources/JarvisBrainProviders/Proxy/LocalProxySignIn.swift` | Runs one browser sign-in through the helper and reports its URL and outcome |
-| `Sources/JarvisApp/Settings/CredentialVerifier.swift` | The provider-specific request behind a saved key's verdict: models-list for OpenAI and Gemini, token description for Deepgram |
-| `Sources/JarvisApp/Settings/BrainTargetRowView.swift` | Shared inline provider/model row for primary and fallback targets |
-| `Sources/JarvisApp/Settings/ProviderRouteEditor.swift` | Unified route card and its persistence mutations, including reorder |
-| `Sources/JarvisCore/Brain/BrainRoute.swift` | The ordered route, its normalization, and `movingTarget(at:by:)` |
-| `Sources/JarvisApp/Settings/TranscriptionControls.swift` | Transcription provider/model/language-or-locale behavior card |
-| `Sources/JarvisApp/Settings/ExpectedLanguagePicker.swift` | Scalable expected-language chips + multi-select popover |
-| `Sources/JarvisApp/Settings/APIKeyControls.swift` | Collapsed Jarvis-managed API-key editor, one instance per `Credential` |
-| `Sources/JarvisCore/Transcription/TranscriptionProvider.swift` | Provider identities, labels, per-provider credential + audio format |
-| `Sources/JarvisApp/Settings/OverlaySection.swift` | Mouth page: overlay appearance |
-| `Sources/JarvisApp/Settings/DisplaySection.swift` | Eye page: capture scope and optional Chrome text controls |
-| `Sources/JarvisApp/Capture/BrowserAccessibilityPermission.swift` | User-initiated Accessibility grant and status |
-| `Sources/JarvisScreenCapture/BrowserAccessibilityReader.swift` | Bounded, read-only active-tab semantic extraction |
-| `Sources/JarvisScreenCapture/ScreenTextResolver.swift` | Combines optional Accessibility text with current-view OCR |
-| `Sources/JarvisApp/Settings/OverlaySurfaceSettingsView.swift` | The Overlay Box card and its slider/readout rows |
-| `Sources/JarvisApp/Settings/NSScreen+DisplayTitles.swift` | Display naming for the dropdown's entire-display entries |
-| `Sources/JarvisApp/Settings/GeneralSection.swift`, `GeneralSettingsView.swift` | General's left-side tabs and Privacy switch |
-| `Sources/JarvisApp/Settings/HotkeySection.swift`, `HotkeyBindingView.swift`, `ShortcutSettingsRowView.swift` | Shortcut bindings, descriptions, and adaptive rows |
-| `Sources/JarvisApp/Settings/HotkeyRecorderButton.swift` | The keyboard binding and recording button |
-| `Sources/JarvisApp/Settings/MouseHotkeyBindingView.swift`, `MouseHotkeyRecorderButton.swift` | Optional mouse binding controls and cancellable recording |
-| `Sources/JarvisApp/Shortcuts/MouseHotkeyController.swift` | Permission-aware mouse event tap and dispatch |
-| `Sources/JarvisCore/Config/MouseHotkeyCombination.swift`, `MouseShortcutRouter.swift` | Mouse validation, duplicate rejection, exact matching, and click consumption |
-| `Sources/JarvisApp/Settings/NSView+PixelGrid.swift` | Rounds centered text to the screen's pixel grid |
-| `Sources/JarvisApp/Settings/ActivitySection.swift` | Activity page |
-| `Sources/JarvisCore/Brain/BrainProvider.swift` | The four providers: the OpenAI and Gemini APIs and the two subscriptions |
-| `Sources/JarvisBrainProviders/LocalAgent/AgentCLIDetector.swift` | The evaluator's CLI binary discovery + bounded authentication-status detection |
-| `Sources/JarvisCore/Brain/BrainModelCatalog.swift` | Curated per-provider model lists (`BrainModel`) |
-| `Sources/JarvisCore/Brain/ReasoningEffort.swift` | The four effort levels |
-| `Sources/JarvisEvaluation/AgenticEvaluator.swift` | Read-only Claude Code / Codex session audit invoked by Activity and `EvalPrep` |
-| `Sources/JarvisCore/Config/Defaults.swift` | Every user setting's key, default, and valid range |
-| `Sources/JarvisCore/Config/BrainPreferences.swift` | UserDefaults persistence, provider storage preference, and route validation |
-| `Sources/JarvisCore/Config/ReferencePreferences.swift` | The reference sources Tools lists |
-| `Sources/JarvisCore/Coach/CoachDriver.swift` | Between-attempt route application and attempt orchestration |
-| `Sources/JarvisCore/Config/ScreenCapturePreferences.swift` | Capture scope + display persistence + clamping |
-| `Sources/JarvisScreenCapture/ScreenCaptureCLI.swift` | Executes the attempt's frozen `SessionPlan` capture selection and handles main-display fallback |
-| `Sources/JarvisCore/Config/OverlayAppearance.swift` | UserDefaults persistence; `OverlayBoxApplying` protocol |
-| `Sources/JarvisCore/Config/TranscriptionPreferences.swift` | Persisted transcription selection + validation |
-| `Sources/JarvisOverlay/OverlayBoxPanel.swift` | The Overlay Box; `OverlayBoxApplying` conformance |
-| `Sources/JarvisOverlay/NSWindow+CaptureExclusion.swift` | The shared window capture-exclusion helper |
+| `frontend/macos/Sources/JarvisApp/Settings/SettingsSection.swift` | Page protocol definition |
+| `frontend/macos/Sources/JarvisApp/Settings/SettingsWindow.swift` | Host window: hub and page container, navigation, notices, settings observation |
+| `frontend/macos/Sources/JarvisApp/Settings/SettingsDestination.swift` | Every page's identity and the head-part-to-page map |
+| `frontend/macos/Sources/JarvisApp/Settings/SettingsPageTransition.swift` | The grow-from-origin page animation and its Reduce Motion cross-fade |
+| `frontend/macos/Sources/JarvisApp/Settings/SettingsPageContainer.swift` | Holds the hub and pages; only the current one takes clicks |
+| `frontend/macos/Sources/JarvisApp/Settings/SettingsTheme.swift` | Every Settings color, per appearance and contrast |
+| `frontend/macos/Sources/JarvisApp/Settings/NSView+SettingsTheme.swift` | Resolves a theme color for a layer property |
+| `frontend/macos/Sources/JarvisApp/Settings/SettingsBackgroundView.swift` | The radial window backdrop |
+| `frontend/macos/Sources/JarvisApp/Settings/SettingsStyle.swift` | Shared page/card/row sizing and spacing tokens |
+| `frontend/macos/Sources/JarvisApp/Settings/SettingsPageView.swift` | Page header (back, badge, title, summary, chip), notice, and content shell |
+| `frontend/macos/Sources/JarvisApp/Settings/SettingsBackButton.swift` | `‹ JARVIS`, bound to ⌘[ |
+| `frontend/macos/Sources/JarvisApp/Settings/SettingsNoticeView.swift` | A page's amber notice and its fix button |
+| `frontend/macos/Sources/JarvisApp/Settings/SettingsCardView.swift` | Rounded group boundary, optional header, and resize callback |
+| `frontend/macos/Sources/JarvisApp/Settings/SettingsCardStack.swift` | Shared top-aligned scrolling column of cards |
+| `frontend/macos/Sources/JarvisApp/Settings/SettingsCalloutView.swift` | Shared info and warning callout |
+| `frontend/macos/Sources/JarvisApp/Settings/SettingsRowView.swift` | Shared label/help/trailing-control row |
+| `frontend/macos/Sources/JarvisApp/Settings/SettingsScrollView.swift` | Viewport-change adapter for variable-height documents |
+| `frontend/macos/Sources/JarvisApp/Settings/Home/SettingsHome.swift` | The hub page's lifecycle |
+| `frontend/macos/Sources/JarvisApp/Settings/Home/SettingsHubModel.swift` | Reads the hub's inputs and publishes `RobotHubState` |
+| `frontend/macos/Sources/JarvisApp/Settings/Home/SettingsHomeView.swift` | Hub layout: header, meter, robot, slots, connectors, dock |
+| `frontend/macos/Sources/JarvisApp/Settings/Home/RobotHeadView.swift` | Jarvis's head, drawn and animated in code; `+Geometry` holds its shapes |
+| `frontend/macos/Sources/JarvisApp/Settings/Home/RobotSlotView.swift` | One part's slot button |
+| `frontend/macos/Sources/JarvisApp/Settings/Home/HomeDockButton.swift` | One chamfered dock button |
+| `frontend/macos/Sources/JarvisApp/Settings/Home/ReadinessMeterView.swift` | The hub header's readiness meter |
+| `frontend/macos/Sources/JarvisApp/Settings/Home/RobotPart+Presentation.swift` | Each part's title and symbol |
+| `server/Sources/JarvisBrainProviders/Proxy/SubscriptionSignIns.swift` | Owns Settings health checks, sign-in/sign-out/retry operations, and the answer shared by Connections, the hub, and the Brain page |
+| `server/Sources/JarvisCore/Config/SubscriptionConnectionState.swift` | Saved accounts, health, and current operation → Connections text and allowed actions |
+| `server/Sources/JarvisCore/Brain/BrainRouteAvailability.swift` | Target eligibility and ordered fallback selection shared by readiness and Start |
+| `server/Sources/JarvisCore/Config/RobotHub.swift` | Inputs → hub state, the hub's one decision point |
+| `server/Sources/JarvisCore/Config/RobotHealth.swift` | The hub's status rules |
+| `server/Sources/JarvisCore/Config/RobotPartSummaries.swift` | Each slot's saved-setting text |
+| `server/Sources/JarvisCore/Config/RobotHubInputs.swift`, `RobotReadiness.swift` | Everything the hub reads |
+| `server/Sources/JarvisCore/Config/RobotHubState.swift`, `RobotSlotState.swift`, `RobotHubMeter.swift`, `RobotPartHealth.swift`, `RobotPartSummary.swift`, `RobotPart.swift` | What the hub shows |
+| `frontend/macos/Sources/JarvisApp/Settings/BrainSection.swift` | Brain page: provider route + reasoning effort |
+| `frontend/macos/Sources/JarvisApp/Settings/TranscriptionSection.swift` | Ear page |
+| `frontend/macos/Sources/JarvisApp/Settings/ToolsSection.swift` | Tools page: References and its sources |
+| `server/Sources/JarvisSession/References/ReferenceRuntime.swift` | Preparation configuration shared by Settings and Start |
+| `server/Sources/JarvisSession/References/ReferenceSourceWatcher.swift` | Selected-source filesystem events |
+| `frontend/macos/Sources/JarvisApp/Settings/SkillsSection.swift` | Skills page |
+| `frontend/macos/Sources/JarvisApp/Settings/SkillCardView.swift` | One skill's card |
+| `frontend/macos/Sources/JarvisApp/Settings/SkillCardGridView.swift` | Responsive skill card grid |
+| `server/Sources/JarvisCore/Config/Skill+DisplayTitle.swift` | A skill's card title from its folder name |
+| `frontend/macos/Sources/JarvisApp/Settings/ConnectionsSection.swift` | BYOK card with per-credential API-key rows (OpenAI, Gemini, Deepgram) + the Subscription card |
+| `frontend/macos/Sources/JarvisApp/Settings/SubscriptionControls.swift` | Renders the Subscription card's shared state and dispatches explicit actions |
+| `server/Sources/JarvisBrainProviders/Proxy/LocalProxySupervisor.swift` | Starts, probes, and restarts the bundled helper; owns its credential directory |
+| `server/Sources/JarvisBrainProviders/Proxy/LocalProxySignIn.swift` | Runs one browser sign-in through the helper and reports its URL and outcome |
+| `server/Sources/JarvisSession/Session/CredentialVerifier.swift` | The provider-specific request behind a saved key's verdict: models-list for OpenAI and Gemini, token description for Deepgram |
+| `frontend/macos/Sources/JarvisApp/Settings/BrainTargetRowView.swift` | Shared inline provider/model row for primary and fallback targets |
+| `frontend/macos/Sources/JarvisApp/Settings/ProviderRouteEditor.swift` | Unified route card and its persistence mutations, including reorder |
+| `server/Sources/JarvisCore/Brain/BrainRoute.swift` | The ordered route, its normalization, and `movingTarget(at:by:)` |
+| `frontend/macos/Sources/JarvisApp/Settings/TranscriptionControls.swift` | Transcription provider/model/language-or-locale behavior card |
+| `frontend/macos/Sources/JarvisApp/Settings/ExpectedLanguagePicker.swift` | Scalable expected-language chips + multi-select popover |
+| `frontend/macos/Sources/JarvisApp/Settings/APIKeyControls.swift` | Collapsed Jarvis-managed API-key editor, one instance per `Credential` |
+| `server/Sources/JarvisCore/Transcription/TranscriptionProvider.swift` | Provider identities, labels, per-provider credential + audio format |
+| `frontend/macos/Sources/JarvisApp/Settings/OverlaySection.swift` | Mouth page: overlay appearance |
+| `frontend/macos/Sources/JarvisApp/Settings/DisplaySection.swift` | Eye page: capture scope and optional Chrome text controls |
+| `frontend/macos/Sources/JarvisApp/Capture/BrowserAccessibilityPermission.swift` | User-initiated Accessibility grant and status |
+| `frontend/macos/Sources/JarvisScreenCapture/BrowserAccessibilityReader.swift` | Bounded, read-only active-tab semantic extraction |
+| `frontend/macos/Sources/JarvisScreenCapture/ScreenTextResolver.swift` | Combines optional Accessibility text with current-view OCR |
+| `frontend/macos/Sources/JarvisApp/Settings/OverlaySurfaceSettingsView.swift` | The Overlay Box card and its slider/readout rows |
+| `frontend/macos/Sources/JarvisApp/Settings/NSScreen+DisplayTitles.swift` | Display naming for the dropdown's entire-display entries |
+| `frontend/macos/Sources/JarvisApp/Settings/GeneralSection.swift`, `GeneralSettingsView.swift` | General's left-side tabs and Privacy switch |
+| `frontend/macos/Sources/JarvisApp/Settings/HotkeySection.swift`, `HotkeyBindingView.swift`, `ShortcutSettingsRowView.swift` | Shortcut bindings, descriptions, and adaptive rows |
+| `frontend/macos/Sources/JarvisApp/Settings/HotkeyRecorderButton.swift` | The keyboard binding and recording button |
+| `frontend/macos/Sources/JarvisApp/Settings/MouseHotkeyBindingView.swift`, `MouseHotkeyRecorderButton.swift` | Optional mouse binding controls and cancellable recording |
+| `frontend/macos/Sources/JarvisApp/Shortcuts/MouseHotkeyController.swift` | Permission-aware mouse event tap and dispatch |
+| `server/Sources/JarvisCore/Config/MouseHotkeyCombination.swift`, `MouseShortcutRouter.swift` | Mouse validation, duplicate rejection, exact matching, and click consumption |
+| `frontend/macos/Sources/JarvisApp/Settings/NSView+PixelGrid.swift` | Rounds centered text to the screen's pixel grid |
+| `frontend/macos/Sources/JarvisApp/Settings/ActivitySection.swift` | Activity page |
+| `server/Sources/JarvisCore/Brain/BrainProvider.swift` | The four providers: the OpenAI and Gemini APIs and the two subscriptions |
+| `server/Sources/JarvisBrainProviders/LocalAgent/AgentCLIDetector.swift` | The evaluator's CLI binary discovery + bounded authentication-status detection |
+| `server/Sources/JarvisCore/Brain/BrainModelCatalog.swift` | Curated per-provider model lists (`BrainModel`) |
+| `server/Sources/JarvisCore/Brain/ReasoningEffort.swift` | The four effort levels |
+| `server/Sources/JarvisEvaluation/AgenticEvaluator.swift` | Read-only Claude Code / Codex session audit invoked by Activity and `EvalPrep` |
+| `server/Sources/JarvisCore/Config/Defaults.swift` | Every user setting's key, default, and valid range |
+| `server/Sources/JarvisCore/Config/BrainPreferences.swift` | UserDefaults persistence, provider storage preference, and route validation |
+| `server/Sources/JarvisCore/Config/ReferencePreferences.swift` | The reference sources Tools lists |
+| `server/Sources/JarvisCore/Coach/CoachDriver.swift` | Between-attempt route application and attempt orchestration |
+| `server/Sources/JarvisCore/Config/ScreenCapturePreferences.swift` | Capture scope + display persistence + clamping |
+| `frontend/macos/Sources/JarvisScreenCapture/ScreenCaptureCLI.swift` | Executes the attempt's frozen `SessionPlan` capture selection and handles main-display fallback |
+| `server/Sources/JarvisCore/Config/OverlayAppearance.swift` | UserDefaults persistence; `OverlayBoxApplying` protocol |
+| `server/Sources/JarvisCore/Config/TranscriptionPreferences.swift` | Persisted transcription selection + validation |
+| `frontend/macos/Sources/JarvisOverlay/OverlayBoxPanel.swift` | The Overlay Box; `OverlayBoxApplying` conformance |
+| `frontend/macos/Sources/JarvisOverlay/NSWindow+CaptureExclusion.swift` | The shared window capture-exclusion helper |
 
 ## Related Pages
 
